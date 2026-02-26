@@ -4,7 +4,17 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Instagram, Youtube, Twitter, ArrowRight, Sparkles, Heart, Activity, Video, MessageCircle } from 'lucide-react';
+import { 
+  Instagram, 
+  Youtube, 
+  Twitter, 
+  ArrowRight, 
+  Sparkles, 
+  Heart, 
+  Activity, 
+  Video, 
+  MessageCircle 
+} from 'lucide-react';
 
 export default function Home() {
   const hero = PlaceHolderImages.find(img => img.id === 'hero-yoga');

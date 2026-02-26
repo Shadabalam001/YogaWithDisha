@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Lock, ArrowLeft, Loader2, UserPlus, LogIn } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Lock, ArrowLeft, Loader2, UserPlus, LogIn, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
@@ -49,18 +50,19 @@ export default function AdminLoginPage() {
       }
       router.push('/admin');
     } catch (err: any) {
-      console.error(err);
-      let message = "Invalid credentials. Please try again.";
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        message = "Incorrect email or security key.";
+      console.error("Auth Error:", err.code, err.message);
+      let message = "An error occurred. Please try again.";
+      
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+        message = "Invalid credentials. If you haven't created your account yet, please use 'Sign Up' below.";
       } else if (err.code === 'auth/email-already-in-use') {
-        message = "This admin email is already registered. Try logging in instead.";
+        message = "This email is already registered. Try logging in instead.";
       } else if (err.code === 'auth/weak-password') {
-        message = "Password is too weak.";
+        message = "Password should be at least 6 characters.";
       }
       
       toast({ 
-        title: isSignUpMode ? "Registration Failed" : "Login Failed", 
+        title: isSignUpMode ? "Registration Failed" : "Access Denied", 
         description: message, 
         variant: "destructive" 
       });
@@ -70,7 +72,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md space-y-8">
         <Link href="/" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
           <ArrowLeft className="mr-2 w-4 h-4" /> Back to App
@@ -82,15 +84,25 @@ export default function AdminLoginPage() {
               {isSignUpMode ? <UserPlus className="w-8 h-8" /> : <Lock className="w-8 h-8" />}
             </div>
             <CardTitle className="text-3xl font-bold font-headline text-foreground">
-              {isSignUpMode ? "Admin Registration" : "Admin Access"}
+              {isSignUpMode ? "Create Admin" : "Admin Login"}
             </CardTitle>
             <CardDescription>
               {isSignUpMode 
-                ? "Create your admin credentials for Yoga With Disha" 
-                : "Secure login for Yoga With Disha administrators"}
+                ? "Register your administrative credentials" 
+                : "Enter your email and security key to continue"}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-10">
+            <div className="mb-6">
+              <Alert className="bg-primary/5 border-primary/20">
+                <Info className="h-4 w-4 text-primary" />
+                <AlertTitle className="text-xs font-bold uppercase tracking-tight">Setup Note</AlertTitle>
+                <AlertDescription className="text-xs text-muted-foreground">
+                  If this is your first time, please click <strong>"Need to register?"</strong> below to create your account.
+                </AlertDescription>
+              </Alert>
+            </div>
+
             <form onSubmit={handleAuthAction} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="email">Admin Email</Label>
@@ -105,11 +117,11 @@ export default function AdminLoginPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Security Key (Password)</Label>
+                <Label htmlFor="password">Security Key</Label>
                 <Input 
                   id="password" 
                   type="password" 
-                  placeholder="Minimum 6 characters" 
+                  placeholder="At least 6 characters" 
                   className="rounded-xl h-12"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -120,9 +132,9 @@ export default function AdminLoginPage() {
                 {isLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin mr-2" />
                 ) : isSignUpMode ? (
-                  <><UserPlus className="w-5 h-5 mr-2" /> Create Account</>
+                  <><UserPlus className="w-5 h-5 mr-2" /> Register Now</>
                 ) : (
-                  <><LogIn className="w-5 h-5 mr-2" /> Access Dashboard</>
+                  <><LogIn className="w-5 h-5 mr-2" /> Sign In</>
                 )}
               </Button>
               
@@ -139,10 +151,6 @@ export default function AdminLoginPage() {
             </form>
           </CardContent>
         </Card>
-        
-        <p className="text-center text-xs text-muted-foreground">
-          Note: Your first admin account must be created manually or in the Firebase console.
-        </p>
       </div>
     </div>
   );
