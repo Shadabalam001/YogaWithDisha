@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "AdminUser": {
@@ -374,6 +375,7 @@
   "auth": {
     "providers": [
       "password",
+      "phone",
       "anonymous"
     ]
   },
@@ -386,7 +388,7 @@
           "schema": {
             "$ref": "#/backend/entities/AdminUser"
           },
-          "description": "A sentinel collection to grant administrator privileges. The mere existence of a document here signifies that `{adminUserId}` is an administrator. This enables robust, authorization-independent global admin checks. The document itself may be empty or contain minimal data."
+          "description": "A sentinel collection to grant administrator privileges."
         }
       },
       {
@@ -396,7 +398,7 @@
           "schema": {
             "$ref": "#/backend/entities/TrainerProfile"
           },
-          "description": "Stores the public profile details for the trainer. This collection is publicly readable. Writable only by the `adminUserId` specified within the document (which is already part of the schema) or by a global admin. For 'Yoga With Disha', this is expected to be a singleton document like '/trainerProfiles/disha'."
+          "description": "Stores the public profile details for the trainer."
         }
       },
       {
@@ -406,7 +408,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores private user profile information. Accessible only by the authenticated user whose UID matches `{userId}`."
+          "description": "Stores private user profile information."
         }
       },
       {
@@ -416,7 +418,7 @@
           "schema": {
             "$ref": "#/backend/entities/VideoSession"
           },
-          "description": "A collection of pre-recorded yoga video sessions. This collection is publicly readable for all users. Writable only by an authorized administrator. Includes denormalized 'adminUserId' (copied from the associated TrainerProfile) for authorization independence in write rules."
+          "description": "A collection of pre-recorded yoga video sessions."
         }
       },
       {
@@ -426,7 +428,7 @@
           "schema": {
             "$ref": "#/backend/entities/ChatSession"
           },
-          "description": "Manages one-on-one chat sessions between a user and the trainer. Accessible by the `userId` (user participant) and the `adminUserId` (trainer's administrator) denormalized within the document. Includes denormalized 'adminUserId' for authorization independence and QAPs."
+          "description": "Manages one-on-one chat sessions between a user and the trainer."
         }
       },
       {
@@ -436,7 +438,7 @@
           "schema": {
             "$ref": "#/backend/entities/ChatMessage"
           },
-          "description": "Stores individual messages within a specific chat session. Accessible by the `userId` and `adminUserId` denormalized from the parent `ChatSession` document. Includes denormalized 'userId' and 'adminUserId' for authorization independence."
+          "description": "Stores individual messages within a specific chat session."
         }
       },
       {
@@ -446,10 +448,9 @@
           "schema": {
             "$ref": "#/backend/entities/CallSession"
           },
-          "description": "Manages scheduled one-on-one call sessions between a user and the trainer. Accessible by the `userId` (user participant) and the `adminUserId` (trainer's administrator) denormalized within the document. Includes denormalized 'adminUserId' for authorization independence and QAPs."
+          "description": "Manages scheduled one-on-one call sessions between a user and the trainer."
         }
       }
-    ],
-    "reasoning": "The Firestore structure for \"Yoga With Disha\" prioritizes security, scalability, and debuggability by strictly adhering to the core design principles, particularly Authorization Independence (Mandate A) and QAPs (Rules are not Filters).Authorization Independence is achieved through strategic denormalization of authorization contexts:1.  **Admin Access**: Global admin privileges are managed by the existence of documents in the `/adminRoles/{adminUserId}` collection. This 'existence over content' approach for Database Access Control (DBAC) eliminates the need for `get()` calls in security rules, supporting atomic operations and providing clear authorization intent (Mandate C).2.  **TrainerProfile**: The `/trainerProfiles/{trainerProfileId}` document, representing Disha's public profile, includes the `adminUserId` directly. This allows explicit rule checks for modification by the associated administrator without requiring cross-document lookups (Mandate A).3.  **VideoSession**: Each document in `/videoSessions/{videoId}` will denormalize the `adminUserId` (copied from the `TrainerProfile` that uploaded it). This enables secure, atomic write operations by the designated administrator without `get()` calls in rules, while read access remains public.4.  **ChatSession & CallSession**: These collaborative entities, residing in `/chatSessions/{chatSessionId}` and `/callSessions/{callSessionId}` respectively, will explicitly include both `userId` (the user participant) and `adminUserId` (the administrator managing the trainer's interactions) directly within each document. This denormalization allows security rules to instantly determine authorized participants for read/write access without requiring `get()` calls to parent documents or the `TrainerProfile`.5.  **ChatMessage**: Each message in `/chatSessions/{chatSessionId}/messages/{messageId}` will denormalize both the `userId` and `adminUserId` from its parent `ChatSession`. This ensures that individual messages are secured independently, allowing rules to verify that only parties involved in the session can access specific messages, again without `get()` calls.QAPs (Rules are not Filters) are supported by structural segregation and denormalization:1.  **Public Data**: Collections like `/trainerProfiles` and `/videoSessions` are structured for public readability, allowing all users to `list` and view documents efficiently without filters. Write access is strictly limited to authorized admins, enforced by denormalized `adminUserId` checks.2.  **Private/Collaborative Data**: Collections such as `/users`, `/chatSessions`, and `/callSessions` leverage path-based ownership or denormalized participant IDs (`userId`, `adminUserId`). This design enables secure `list` queries where users can only retrieve their own relevant data (e.g., `db.collection('chatSessions').where('userId', '==', currentUser.uid)`), and administrators can similarly query their managed data. Security rules can then directly validate these conditions against document fields, satisfying the QAP mandate.Structural Segregation (Mandate B) is consistently applied, ensuring that all documents within a given collection share a homogeneous security posture. For example, all user profiles in `/users/{userId}` are private to their owners. Access Modeling (Mandate C) is standardized: user-owned data uses hierarchical paths (`/users/{userId}`), collaborative data uses denormalized participant IDs for clear authorization, and global roles are handled via existence in `/adminRoles/{adminUserId}`. Data Clarity and Predictability (Mandate D) are maintained through explicit state modeling, predictable schemas, and consistent naming conventions for fields and wildcards."
+    ]
   }
 }
