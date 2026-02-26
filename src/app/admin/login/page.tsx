@@ -16,7 +16,6 @@ import {
   signInWithPhoneNumber,
   RecaptchaVerifier,
   ConfirmationResult,
-  updateProfile
 } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -151,12 +150,23 @@ export default function AdminLoginPage() {
       return;
     }
 
+    // New validation: Phone number is required for registration
+    if (isSignUpMode) {
+      const cleanPhone = phone.trim();
+      if (!cleanPhone || cleanPhone === '+91' || cleanPhone.length < 10) {
+        toast({
+          title: "Phone Number Required",
+          description: "Please enter your phone number to register as an admin.",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+
     setIsLoading(true);
     try {
       if (isSignUpMode) {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        // We can't link phone directly without verification, but we can store intent or metadata
-        // For now, let's just complete the signup
+        await createUserWithEmailAndPassword(auth, email, password);
         toast({ title: "Account Created!", description: "Welcome to your Yoga Admin Dashboard, Disha." });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
@@ -228,7 +238,7 @@ export default function AdminLoginPage() {
 
                 {isSignUpMode && (
                   <div className="space-y-2">
-                    <Label htmlFor="reg-phone">Phone Number (Optional)</Label>
+                    <Label htmlFor="reg-phone">Phone Number</Label>
                     <div className="relative">
                       <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input 
@@ -238,6 +248,7 @@ export default function AdminLoginPage() {
                         className="pl-10 rounded-xl h-12" 
                         value={phone} 
                         onChange={(e) => setPhone(e.target.value)} 
+                        required
                       />
                     </div>
                   </div>
