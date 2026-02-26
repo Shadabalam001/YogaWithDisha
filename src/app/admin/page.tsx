@@ -17,37 +17,37 @@ export default function AdminDashboard() {
   const { data: videos, isLoading } = useCollection(videosQuery);
 
   return (
-    <div className="flex flex-col min-h-screen bg-muted/30">
+    <div className="flex flex-col min-h-screen bg-muted/40">
       <Navbar />
-      <main className="flex-1 container mx-auto px-4 py-12">
-        <div className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <main className="flex-1 container mx-auto px-4 py-8 md:py-12">
+        <div className="space-y-8 animate-slow-fade">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1">
-              <h1 className="text-3xl font-bold font-headline">Admin Dashboard</h1>
+              <h1 className="text-3xl md:text-4xl font-bold font-headline">Admin Dashboard</h1>
               <p className="text-muted-foreground">Manage your yoga studio and content.</p>
             </div>
-            <Link href="/admin/upload">
-              <Button className="rounded-full px-6 bg-primary hover:bg-primary/90 shadow-lg">
-                <Plus className="mr-2 w-4 h-4" /> Upload Session
+            <Link href="/admin/upload" className="w-full md:w-auto">
+              <Button className="w-full md:w-auto rounded-full px-8 h-12 bg-primary hover:bg-primary/90 shadow-xl font-bold">
+                <Plus className="mr-2 w-5 h-5" /> Upload Session
               </Button>
             </Link>
           </div>
 
           {/* Stats Grid */}
-          <div className="grid md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { label: 'Total Students', value: '1,248', icon: <Users />, color: 'bg-blue-500' },
               { label: 'Total Views', value: '45.2k', icon: <TrendingUp />, color: 'bg-green-500' },
               { label: 'Active Videos', value: videos?.length.toString() || '0', icon: <Video />, color: 'bg-primary' },
               { label: 'Upcoming Calls', value: '8', icon: <Calendar />, color: 'bg-orange-500' },
             ].map((stat, i) => (
-              <Card key={i} className="border-none shadow-sm rounded-2xl overflow-hidden">
-                <CardContent className="p-6 flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{stat.label}</p>
-                    <p className="text-3xl font-bold">{stat.value}</p>
+              <Card key={i} className="border-none shadow-md rounded-[2rem] overflow-hidden group hover:scale-105 transition-transform duration-300">
+                <CardContent className="p-8 flex items-center justify-between">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-[0.2em]">{stat.label}</p>
+                    <p className="text-3xl font-bold font-headline">{stat.value}</p>
                   </div>
-                  <div className={`p-3 rounded-xl text-white ${stat.color}`}>
+                  <div className={`p-4 rounded-2xl text-white shadow-lg ${stat.color}`}>
                     {stat.icon}
                   </div>
                 </CardContent>
@@ -56,9 +56,9 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid lg:grid-cols-3 gap-8">
-            <Card className="lg:col-span-2 border-none shadow-sm rounded-3xl overflow-hidden">
-              <CardHeader className="bg-white p-6 border-b">
-                <CardTitle className="text-xl">Session Library</CardTitle>
+            <Card className="lg:col-span-2 border-none shadow-lg rounded-[2.5rem] overflow-hidden bg-white">
+              <CardHeader className="p-8 border-b">
+                <CardTitle className="text-2xl font-headline">Session Library</CardTitle>
                 <CardDescription>Manage your recorded yoga sessions</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
@@ -67,75 +67,84 @@ export default function AdminDashboard() {
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Video Title</TableHead>
-                        <TableHead>Duration</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {videos?.map((video) => (
-                        <TableRow key={video.id}>
-                          <TableCell className="font-medium">{video.title}</TableCell>
-                          <TableCell>{video.durationMinutes}m</TableCell>
-                          <TableCell>{new Date(video.uploadDate).toLocaleDateString()}</TableCell>
-                          <TableCell><Badge variant="outline" className="text-green-600 bg-green-50 border-green-200">Published</Badge></TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="ghost" size="sm">Edit</Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {(!videos || videos.length === 0) && (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader className="bg-muted/30">
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
-                            No videos uploaded yet.
-                          </TableCell>
+                          <TableHead className="px-8">Video Title</TableHead>
+                          <TableHead>Duration</TableHead>
+                          <TableHead className="hidden sm:table-cell">Date</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right px-8">Action</TableHead>
                         </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {videos?.map((video) => (
+                          <TableRow key={video.id} className="hover:bg-muted/10 transition-colors">
+                            <TableCell className="font-bold px-8 py-6">{video.title}</TableCell>
+                            <TableCell>{video.durationMinutes}m</TableCell>
+                            <TableCell className="hidden sm:table-cell text-muted-foreground">
+                              {new Date(video.uploadDate).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="rounded-full px-3 text-green-600 bg-green-50 border-green-200">Published</Badge>
+                            </TableCell>
+                            <TableCell className="text-right px-8">
+                              <Button variant="ghost" size="sm" className="font-bold hover:bg-primary/5 hover:text-primary">Edit</Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        {(!videos || videos.length === 0) && (
+                          <TableRow>
+                            <TableCell colSpan={5} className="text-center py-24 text-muted-foreground">
+                              No videos uploaded yet.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )}
-                <div className="p-4 border-t text-center">
-                  <Link href="/videos" className="text-sm font-medium text-primary hover:underline flex items-center justify-center gap-1">
-                    View library as student <ArrowRight className="w-4 h-4" />
+                <div className="p-6 border-t text-center">
+                  <Link href="/videos" className="text-sm font-bold text-primary hover:underline flex items-center justify-center gap-2 group">
+                    View library as student <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 </div>
               </CardContent>
             </Card>
 
-            <div className="space-y-6">
-              <Card className="border-none shadow-sm rounded-3xl p-6 bg-white">
+            <div className="space-y-8">
+              <Card className="border-none shadow-lg rounded-[2.5rem] p-8 bg-white">
                 <CardHeader className="px-0 pt-0">
-                  <CardTitle className="text-xl flex items-center gap-2"><Calendar className="text-primary w-5 h-5" /> Today's Schedule</CardTitle>
+                  <CardTitle className="text-2xl font-headline flex items-center gap-3">
+                    <Calendar className="text-primary w-6 h-6" /> Today's Schedule
+                  </CardTitle>
                 </CardHeader>
-                <CardContent className="px-0 space-y-4">
+                <CardContent className="px-0 space-y-6">
                   {[
                     { id: '123', time: '10:30 AM', user: 'Sarah Jenkins', type: 'Video' },
                     { id: '456', time: '02:00 PM', user: 'Michael Chen', type: 'Audio' },
                   ].map((call, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-muted-foreground/10">
+                    <div key={i} className="flex items-center justify-between p-5 rounded-3xl bg-accent/30 border border-primary/5 group hover:bg-accent/50 transition-all">
                       <div>
-                        <p className="font-bold">{call.user}</p>
-                        <p className="text-xs text-muted-foreground">{call.time} • {call.type} Call</p>
+                        <p className="font-bold text-lg">{call.user}</p>
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{call.time} • {call.type} Call</p>
                       </div>
                       <Link href={`/call/${call.id}`}>
-                        <Button size="sm" variant="outline" className="rounded-full">Start</Button>
+                        <Button size="sm" variant="outline" className="rounded-full px-6 font-bold shadow-sm">Start</Button>
                       </Link>
                     </div>
                   ))}
-                  <Button variant="ghost" className="w-full text-muted-foreground">Manage Schedule</Button>
+                  <Button variant="ghost" className="w-full text-muted-foreground font-bold hover:text-primary">Manage Full Schedule</Button>
                 </CardContent>
               </Card>
 
-              <Card className="border-none shadow-sm rounded-3xl p-6 bg-primary text-white">
+              <Card className="border-none shadow-xl rounded-[2.5rem] p-10 bg-primary text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full translate-x-12 -translate-y-12" />
                 <CardHeader className="px-0 pt-0">
-                  <CardTitle className="text-lg">AI Assistant Tips</CardTitle>
+                  <CardTitle className="text-xl font-headline">AI Assistant Tips</CardTitle>
                 </CardHeader>
-                <CardContent className="px-0 text-sm opacity-90">
+                <CardContent className="px-0 text-lg opacity-90 font-light leading-relaxed">
                   "Looks like 'Back Pain' related sessions are trending. Try uploading a 15-min focused flow this week!"
                 </CardContent>
               </Card>

@@ -36,110 +36,124 @@ export default function VideoLibraryPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
-      <main className="flex-1 container mx-auto px-4 py-12">
-        <div className="max-w-2xl mx-auto text-center space-y-6 mb-16">
-          <h1 className="text-4xl font-bold font-headline">Session Library</h1>
-          <p className="text-muted-foreground">
-            Tell Disha how you're feeling or what your goals are, and our AI will suggest the perfect session for you.
+      <main className="flex-1 container mx-auto px-4 py-12 lg:px-12">
+        <div className="max-w-3xl mx-auto text-center space-y-8 mb-20 animate-slow-fade">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-widest">
+            <Video className="w-4 h-4" /> Student Library
+          </div>
+          <h1 className="text-5xl md:text-6xl font-bold font-headline leading-tight">Your Personal Practice</h1>
+          <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
+            Tell Disha how you're feeling or what your goals are, and our AI will suggest the perfect session for your unique state of mind.
           </p>
           
-          <form onSubmit={handleRecommend} className="relative flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+          <form onSubmit={handleRecommend} className="relative flex flex-col sm:flex-row items-center gap-4 bg-white p-2 rounded-[2.5rem] shadow-2xl border border-primary/5">
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
               <Input
-                placeholder="e.g., 'stiff back' or 'need energy morning flow'..."
-                className="pl-10 h-12 rounded-full border-primary/20 focus-visible:ring-primary shadow-sm"
+                placeholder="e.g., 'stiff back' or 'morning energy'..."
+                className="pl-14 h-14 rounded-full border-none focus-visible:ring-0 text-lg placeholder:text-muted-foreground/50"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <Button disabled={isAiLoading} type="submit" className="rounded-full h-12 px-6 bg-primary hover:bg-primary/90">
-              {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : 'Ask Disha'}
-              <Sparkles className="ml-2 w-4 h-4" />
+            <Button disabled={isAiLoading} type="submit" className="w-full sm:w-auto rounded-full h-14 px-10 bg-primary hover:bg-primary/90 text-lg font-bold shadow-lg transition-all hover:scale-105">
+              {isAiLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Ask Disha'}
+              {!isAiLoading && <Sparkles className="ml-2 w-5 h-5" />}
             </Button>
           </form>
         </div>
 
         {recommendations.length > 0 ? (
-          <div className="space-y-8 animate-in fade-in duration-500">
-            <h2 className="text-2xl font-bold font-headline flex items-center gap-2">
-              <Sparkles className="text-primary" /> Suggested for You
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="space-y-12 animate-slow-fade">
+            <div className="flex items-center justify-between border-b pb-6">
+              <h2 className="text-3xl font-bold font-headline flex items-center gap-3">
+                <Sparkles className="text-primary w-8 h-8" /> Suggested for You
+              </h2>
+              <Button variant="ghost" onClick={() => setRecommendations([])} className="text-muted-foreground font-bold hover:text-primary">Clear AI Results</Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
               {recommendations.map((video, idx) => (
-                <Card key={video.id} className="overflow-hidden group border-none shadow-lg rounded-2xl bg-secondary/10">
+                <Card key={video.id} className="overflow-hidden group border-none shadow-2xl rounded-[2.5rem] bg-accent/30 hover:bg-accent/50 transition-all">
                   <div className="relative aspect-video">
                     <Image 
                       src={`https://picsum.photos/seed/reco${idx}/800/450`} 
                       alt={video.title} 
                       fill 
-                      className="object-cover group-hover:scale-105 transition-transform" 
+                      className="object-cover group-hover:scale-110 transition-transform duration-700" 
                     />
-                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="secondary" size="icon" className="rounded-full w-12 h-12 shadow-xl">
-                        <Play className="fill-current" />
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <Button variant="secondary" size="icon" className="rounded-full w-16 h-16 shadow-2xl scale-75 group-hover:scale-100 transition-transform">
+                        <Play className="fill-current w-6 h-6" />
                       </Button>
                     </div>
                   </div>
-                  <CardHeader className="p-6">
-                    <CardTitle className="text-lg line-clamp-1">{video.title}</CardTitle>
-                    <CardDescription className="line-clamp-2 mt-1">{video.description}</CardDescription>
+                  <CardHeader className="p-8">
+                    <CardTitle className="text-2xl font-headline line-clamp-1">{video.title}</CardTitle>
+                    <CardDescription className="line-clamp-2 mt-2 text-base">{video.description}</CardDescription>
                   </CardHeader>
-                  <CardContent className="px-6 pb-6">
-                    <div className="bg-white/60 p-3 rounded-lg text-xs italic text-muted-foreground border">
-                      <strong>Reason:</strong> {video.recommendationReason}
+                  <CardContent className="px-8 pb-10">
+                    <div className="bg-white/80 backdrop-blur-sm p-5 rounded-2xl text-sm italic text-muted-foreground border border-white/40 shadow-sm leading-relaxed">
+                      <strong className="text-primary not-italic font-bold block mb-1">Why Disha recommends this:</strong> 
+                      {video.recommendationReason}
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
-            <div className="flex justify-center pt-8">
-               <Button variant="ghost" onClick={() => setRecommendations([])} className="text-muted-foreground">Clear recommendations</Button>
-            </div>
           </div>
         ) : (
-          <div className="space-y-12">
+          <div className="space-y-12 animate-slow-fade">
+            <div className="flex items-center gap-4 mb-8">
+               <h2 className="text-3xl font-bold font-headline">Full Library</h2>
+               <div className="h-px flex-1 bg-gradient-to-r from-muted to-transparent" />
+            </div>
+            
             {isLoading ? (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-64 rounded-2xl bg-muted animate-pulse" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="h-80 rounded-[2.5rem] bg-muted animate-pulse" />
                 ))}
               </div>
             ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
                 {videos?.map((video) => (
-                  <Card key={video.id} className="overflow-hidden group border-none shadow-sm hover:shadow-xl transition-all rounded-2xl">
+                  <Card key={video.id} className="overflow-hidden group border-none shadow-lg hover:shadow-2xl transition-all duration-500 rounded-[2.5rem] bg-white">
                     <div className="relative aspect-video bg-muted overflow-hidden">
                        <Image 
                          src={video.thumbnailUrl || `https://picsum.photos/seed/${video.id}/800/450`} 
                          alt={video.title} 
                          fill 
-                         className="object-cover group-hover:scale-110 transition-transform duration-500" 
+                         className="object-cover group-hover:scale-110 transition-transform duration-1000" 
                        />
-                       <Badge className="absolute top-4 right-4 bg-primary/80 backdrop-blur-sm">{video.durationMinutes} min</Badge>
-                       <div className="absolute inset-0 flex items-center justify-center">
-                          <Button variant="secondary" size="icon" className="rounded-full w-14 h-14 shadow-lg scale-90 group-hover:scale-100 transition-transform">
-                            <Play className="fill-current" />
+                       <div className="absolute top-4 right-4 z-10">
+                          <Badge className="bg-primary/90 backdrop-blur-md px-4 py-1 rounded-full font-bold shadow-lg">{video.durationMinutes} min</Badge>
+                       </div>
+                       <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/20 transition-all duration-500">
+                          <Button variant="secondary" size="icon" className="rounded-full w-16 h-16 shadow-2xl opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                            <Play className="fill-current w-6 h-6" />
                           </Button>
                        </div>
                     </div>
-                    <CardHeader className="p-6">
-                      <div className="flex flex-wrap gap-1 mb-2">
+                    <CardHeader className="p-8">
+                      <div className="flex flex-wrap gap-2 mb-4">
                         {video.tags?.slice(0, 3).map((tag: string) => (
-                          <Badge key={tag} variant="outline" className="text-[10px] uppercase tracking-wider">{tag}</Badge>
+                          <Badge key={tag} variant="secondary" className="text-[10px] uppercase font-bold tracking-widest px-3 py-1 bg-accent/50">{tag}</Badge>
                         ))}
                       </div>
-                      <CardTitle className="text-xl">{video.title}</CardTitle>
-                      <CardDescription className="line-clamp-2">
+                      <CardTitle className="text-2xl font-headline group-hover:text-primary transition-colors">{video.title}</CardTitle>
+                      <CardDescription className="line-clamp-2 text-base mt-2">
                         {video.description}
                       </CardDescription>
                     </CardHeader>
                   </Card>
                 ))}
                 {(!videos || videos.length === 0) && (
-                  <div className="col-span-full text-center py-24 text-muted-foreground">
-                    <p className="text-xl font-bold">The library is currently being updated.</p>
-                    <p>Check back soon for new sessions from Disha!</p>
+                  <div className="col-span-full text-center py-32 text-muted-foreground animate-slow-fade">
+                    <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                       <Video className="w-10 h-10 opacity-20" />
+                    </div>
+                    <p className="text-2xl font-bold font-headline text-foreground">The library is currently being curated.</p>
+                    <p className="text-lg mt-2">Check back soon for new mindful sessions from Disha!</p>
                   </div>
                 )}
               </div>
