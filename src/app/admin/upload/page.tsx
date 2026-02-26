@@ -7,12 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Upload, ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { Sparkles, Upload, ArrowLeft, Loader2, CheckCircle2, FileVideo, X } from 'lucide-react';
 import Link from 'next/link';
 import { generateVideoContent } from '@/ai/flows/admin-video-content-generator';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore, useUser, useStorage } from '@/firebase';
 import { collection, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
@@ -21,21 +23,35 @@ export default function AdminUploadPage() {
     originalTitle: '',
     videoTranscript: '',
     yogaStyle: 'Vinyasa',
-    videoUrl: 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4',
     durationMinutes: 20
   });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [generated, setGenerated] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   
   const { toast } = useToast();
   const db = useFirestore();
+  const storage = useStorage();
   const { user } = useUser();
   const router = useRouter();
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.type.startsWith('video/')) {
+        setSelectedFile(file);
+        setForm(prev => ({ ...prev, originalTitle: file.name.split('.')[0] }));
+      } else {
+        toast({ title: "Invalid File", description: "Please select a video file.", variant: "destructive" });
+      }
+    }
+  };
+
   const handleGenerate = async () => {
     if (!form.originalTitle) {
-      toast({ title: "Error", description: "Please enter at least a rough title.", variant: "destructive" });
+      toast({ title: "Error", description: "Please enter at least a rough title or select a file.", variant: "destructive" });
       return;
     }
     setIsGenerating(true);
@@ -54,35 +70,57 @@ export default function AdminUploadPage() {
     }
   };
 
-  const handleSave = () => {
-    if (!generated || !user) {
-      toast({ title: "Error", description: "Metadata must be generated before publishing.", variant: "destructive" });
+  const handlePublish = async () => {
+    if (!generated || !user || !selectedFile) {
+      toast({ title: "Error", description: "Metadata and file are required.", variant: "destructive" });
       return;
     }
     
-    setIsSaving(true);
-    const thumbnailSeed = Math.floor(Math.random() * 1000);
+    setIsUploading(true);
+    
+    try {
+      // 1. Upload file to Firebase Storage
+      const storagePath = `videos/${user.uid}/${Date.now()}_${selectedFile.name}`;
+      const storageRef = ref(storage, storagePath);
+      const uploadTask = uploadBytesResumable(storageRef, selectedFile);
 
-    // Non-blocking mutation as per guidelines
-    addDocumentNonBlocking(collection(db, 'videoSessions'), {
-      title: generated.generatedTitle,
-      description: generated.description,
-      tags: generated.tags,
-      videoUrl: form.videoUrl,
-      thumbnailUrl: `https://picsum.photos/seed/${thumbnailSeed}/800/450`,
-      durationMinutes: Number(form.durationMinutes),
-      uploadDate: new Date().toISOString(),
-      trainerId: user.uid,
-      createdAt: serverTimestamp()
-    });
+      uploadTask.on('state_changed', 
+        (snapshot) => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          setUploadProgress(progress);
+        }, 
+        (error) => {
+          console.error("Upload error:", error);
+          toast({ title: "Upload Failed", description: error.message, variant: "destructive" });
+          setIsUploading(false);
+        }, 
+        async () => {
+          // 2. Get download URL
+          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+          
+          // 3. Save to Firestore
+          const thumbnailSeed = Math.floor(Math.random() * 1000);
+          
+          addDocumentNonBlocking(collection(db, 'videoSessions'), {
+            title: generated.generatedTitle,
+            description: generated.description,
+            tags: generated.tags,
+            videoUrl: downloadUrl,
+            thumbnailUrl: `https://picsum.photos/seed/${thumbnailSeed}/800/450`,
+            durationMinutes: Number(form.durationMinutes),
+            uploadDate: new Date().toISOString(),
+            trainerId: user.uid,
+            createdAt: serverTimestamp()
+          });
 
-    toast({ 
-      title: "Publishing Started", 
-      description: "Your session is being added to the library." 
-    });
-
-    // Immediate navigation back to dashboard
-    router.push('/admin');
+          toast({ title: "Success", description: "Session published to student library!" });
+          router.push('/admin');
+        }
+      );
+    } catch (err: any) {
+      toast({ title: "Error", description: "Could not complete publication.", variant: "destructive" });
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -99,11 +137,54 @@ export default function AdminUploadPage() {
             <Card className="border-none shadow-lg rounded-3xl overflow-hidden bg-white">
               <CardHeader className="border-b">
                 <CardTitle className="text-xl">Session Details</CardTitle>
-                <CardDescription>Enter basic details to allow AI to optimize your content.</CardDescription>
+                <CardDescription>Upload a video and let AI handle the optimization.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 space-y-6">
+                
+                {/* File Selection */}
                 <div className="space-y-2">
-                  <Label htmlFor="title">Rough Title</Label>
+                  <Label>Video File</Label>
+                  {!selectedFile ? (
+                    <div className="border-2 border-dashed border-muted rounded-3xl p-10 flex flex-col items-center justify-center gap-4 hover:border-primary/50 transition-colors cursor-pointer relative">
+                      <Input 
+                        type="file" 
+                        accept="video/*" 
+                        onChange={handleFileChange}
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                      />
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <Upload className="w-8 h-8" />
+                      </div>
+                      <div className="text-center">
+                        <p className="font-bold">Click or drag to upload</p>
+                        <p className="text-xs text-muted-foreground">MP4, MOV or WebM supported</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-accent/30 p-4 rounded-2xl flex items-center justify-between border border-primary/10">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-primary/20 rounded-lg text-primary">
+                          <FileVideo className="w-5 h-5" />
+                        </div>
+                        <div className="overflow-hidden">
+                          <p className="font-bold text-sm truncate max-w-[150px]">{selectedFile.name}</p>
+                          <p className="text-xs text-muted-foreground">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>
+                        </div>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="rounded-full hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => setSelectedFile(null)}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="title">Video Title</Label>
                   <Input 
                     id="title" 
                     placeholder="e.g., Sunday morning flow" 
@@ -112,6 +193,7 @@ export default function AdminUploadPage() {
                     onChange={(e) => setForm({...form, originalTitle: e.target.value})}
                   />
                 </div>
+                
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="style">Yoga Style</Label>
@@ -134,16 +216,7 @@ export default function AdminUploadPage() {
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="videoUrl">Video File URL</Label>
-                  <Input 
-                    id="videoUrl" 
-                    placeholder="https://example.com/your-video.mp4" 
-                    className="rounded-xl"
-                    value={form.videoUrl}
-                    onChange={(e) => setForm({...form, videoUrl: e.target.value})}
-                  />
-                </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="transcript">Notes / Key Focus Points</Label>
                   <Textarea 
@@ -154,9 +227,10 @@ export default function AdminUploadPage() {
                     onChange={(e) => setForm({...form, videoTranscript: e.target.value})}
                   />
                 </div>
+                
                 <Button 
                   onClick={handleGenerate}
-                  disabled={isGenerating || isSaving}
+                  disabled={isGenerating || isUploading}
                   className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 shadow-md text-white font-bold"
                 >
                   {isGenerating ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Sparkles className="w-5 h-5 mr-2" />}
@@ -165,7 +239,7 @@ export default function AdminUploadPage() {
               </CardContent>
             </Card>
 
-            {/* AI Result */}
+            {/* AI Result & Final Actions */}
             <div className="space-y-6">
               <Card className={`border-none shadow-lg rounded-3xl overflow-hidden transition-all duration-500 bg-white ${!generated ? 'opacity-50 blur-[1px] grayscale pointer-events-none' : 'opacity-100'}`}>
                 <CardHeader className="bg-secondary/10 border-b">
@@ -205,22 +279,31 @@ export default function AdminUploadPage() {
                     </div>
                   )}
                 </CardContent>
-                <CardFooter className="p-8 border-t">
+                <CardFooter className="p-8 border-t flex flex-col gap-4">
+                  {isUploading && (
+                    <div className="w-full space-y-2">
+                      <div className="flex justify-between text-xs font-bold uppercase tracking-widest text-primary">
+                        <span>Uploading...</span>
+                        <span>{Math.round(uploadProgress)}%</span>
+                      </div>
+                      <Progress value={uploadProgress} className="h-2" />
+                    </div>
+                  )}
                   <Button 
-                    onClick={handleSave} 
-                    disabled={!generated || isSaving} 
+                    onClick={handlePublish} 
+                    disabled={!generated || isUploading || !selectedFile} 
                     className="w-full h-12 rounded-xl bg-black text-white hover:bg-black/80 font-bold shadow-lg"
                   >
-                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Upload className="w-4 h-4 mr-2" />}
+                    {isUploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Upload className="w-4 h-4 mr-2" />}
                     Publish to Student Library
                   </Button>
                 </CardFooter>
               </Card>
 
-              {generated && (
+              {generated && !isUploading && (
                 <div className="bg-primary/5 p-6 rounded-3xl border border-primary/10 flex items-center gap-4 text-sm text-muted-foreground">
                   <CheckCircle2 className="text-primary w-6 h-6 flex-shrink-0" />
-                  <p>Metadata generated! Click <strong>Publish</strong> to make this session available to your students.</p>
+                  <p>Metadata generated! Click <strong>Publish</strong> to upload your video and make it available.</p>
                 </div>
               )}
             </div>
