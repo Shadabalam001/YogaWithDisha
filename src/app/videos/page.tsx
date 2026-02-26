@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Play, Search, Sparkles, Loader2 } from 'lucide-react';
+import { Play, Search, Sparkles, Loader2, Video } from 'lucide-react';
 import { userVideoRecommender } from '@/ai/flows/user-video-recommender';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
