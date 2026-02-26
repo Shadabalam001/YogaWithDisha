@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Lock, ArrowLeft, Loader2, UserPlus, LogIn, Info } from 'lucide-react';
+import { Lock, ArrowLeft, Loader2, UserPlus, LogIn, Info, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
@@ -18,12 +18,15 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUpMode, setIsSignUpMode] = useState(false);
+  const [errorHint, setErrorHint] = useState<string | null>(null);
   const router = useRouter();
   const auth = useAuth();
   const { toast } = useToast();
 
   const handleAuthAction = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorHint(null);
+
     if (!password || password.length < 6) {
       toast({ 
         title: "Invalid Password", 
@@ -53,12 +56,13 @@ export default function AdminLoginPage() {
       console.error("Auth Error:", err.code, err.message);
       let message = "An error occurred. Please try again.";
       
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-        message = "Invalid credentials. If you haven't created your account yet, please use 'Sign Up' below.";
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
+        message = "No account found or incorrect credentials.";
+        setErrorHint("If this is your first time, please click the 'Need to register?' link below to create your account first.");
+      } else if (err.code === 'auth/wrong-password') {
+        message = "Incorrect password. Please try again.";
       } else if (err.code === 'auth/email-already-in-use') {
         message = "This email is already registered. Try logging in instead.";
-      } else if (err.code === 'auth/weak-password') {
-        message = "Password should be at least 6 characters.";
       }
       
       toast({ 
@@ -93,15 +97,29 @@ export default function AdminLoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-10">
-            <div className="mb-6">
-              <Alert className="bg-primary/5 border-primary/20">
-                <Info className="h-4 w-4 text-primary" />
-                <AlertTitle className="text-xs font-bold uppercase tracking-tight">Setup Note</AlertTitle>
-                <AlertDescription className="text-xs text-muted-foreground">
-                  If this is your first time, please click <strong>"Need to register?"</strong> below to create your account.
-                </AlertDescription>
-              </Alert>
-            </div>
+            {errorHint && (
+              <div className="mb-6">
+                <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-800">
+                  <AlertCircle className="h-4 w-4 text-red-600" />
+                  <AlertTitle className="text-xs font-bold uppercase tracking-tight">Helpful Hint</AlertTitle>
+                  <AlertDescription className="text-xs">
+                    {errorHint}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
+
+            {!errorHint && (
+              <div className="mb-6">
+                <Alert className="bg-primary/5 border-primary/20">
+                  <Info className="h-4 w-4 text-primary" />
+                  <AlertTitle className="text-xs font-bold uppercase tracking-tight">Setup Note</AlertTitle>
+                  <AlertDescription className="text-xs text-muted-foreground">
+                    If this is your first time, please use <strong>"Need to register?"</strong> below.
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
 
             <form onSubmit={handleAuthAction} className="space-y-6">
               <div className="space-y-2">

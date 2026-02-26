@@ -12,8 +12,9 @@ import Link from 'next/link';
 import { generateVideoContent } from '@/ai/flows/admin-video-content-generator';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function AdminUploadPage() {
   const [form, setForm] = useState({
@@ -53,36 +54,35 @@ export default function AdminUploadPage() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!generated || !user) {
       toast({ title: "Error", description: "Metadata must be generated before publishing.", variant: "destructive" });
       return;
     }
     
     setIsSaving(true);
-    try {
-      // Create a reference seed for the thumbnail to keep it consistent for this upload
-      const thumbnailSeed = Math.floor(Math.random() * 1000);
+    const thumbnailSeed = Math.floor(Math.random() * 1000);
 
-      await addDoc(collection(db, 'videoSessions'), {
-        title: generated.generatedTitle,
-        description: generated.description,
-        tags: generated.tags,
-        videoUrl: form.videoUrl,
-        thumbnailUrl: `https://picsum.photos/seed/${thumbnailSeed}/800/450`,
-        durationMinutes: Number(form.durationMinutes),
-        uploadDate: new Date().toISOString(),
-        trainerId: user.uid,
-        createdAt: serverTimestamp()
-      });
-      
-      toast({ title: "Success", description: "Video session published successfully!" });
-      router.push('/admin');
-    } catch (err) {
-      toast({ title: "Upload Failed", description: "Could not save video session to database.", variant: "destructive" });
-    } finally {
-      setIsSaving(false);
-    }
+    // Non-blocking mutation as per guidelines
+    addDocumentNonBlocking(collection(db, 'videoSessions'), {
+      title: generated.generatedTitle,
+      description: generated.description,
+      tags: generated.tags,
+      videoUrl: form.videoUrl,
+      thumbnailUrl: `https://picsum.photos/seed/${thumbnailSeed}/800/450`,
+      durationMinutes: Number(form.durationMinutes),
+      uploadDate: new Date().toISOString(),
+      trainerId: user.uid,
+      createdAt: serverTimestamp()
+    });
+
+    toast({ 
+      title: "Publishing Started", 
+      description: "Your session is being added to the library." 
+    });
+
+    // Immediate navigation back to dashboard
+    router.push('/admin');
   };
 
   return (
