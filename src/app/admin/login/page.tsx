@@ -41,7 +41,7 @@ export default function AdminLoginPage() {
           (window as any).recaptchaVerifier.clear();
           (window as any).recaptchaVerifier = null;
         } catch (e) {
-          console.error("Cleanup error:", e);
+          // Silent cleanup
         }
       }
     };
@@ -53,11 +53,11 @@ export default function AdminLoginPage() {
         (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
           size: 'invisible',
           callback: () => {
-            console.log('Recaptcha resolved');
+            // Recaptcha resolved
           }
         });
       } catch (e) {
-        console.error("Recaptcha setup failed:", e);
+        setErrorHint("Failed to initialize security verification. Please refresh the page.");
       }
     }
   };
@@ -93,11 +93,10 @@ export default function AdminLoginPage() {
         description: `Verification code sent to ${finalPhone}`,
       });
     } catch (err: any) {
-      console.error("Phone Auth Error:", err.code, err.message);
       let description = "Please check the phone number format.";
       
       if (err.code === 'auth/operation-not-allowed') {
-        description = "Phone Authentication is not enabled. Please enable it in the Firebase Console (Build > Authentication > Sign-in method).";
+        description = "Phone Authentication is not enabled. Go to Firebase Console > Authentication > Sign-in method and enable 'Phone'.";
       } else if (err.code === 'auth/invalid-phone-number') {
         description = "The phone number provided is invalid. Use international format (e.g., +91...).";
       } else if (err.code === 'auth/too-many-requests') {
@@ -128,7 +127,6 @@ export default function AdminLoginPage() {
       });
       router.push('/admin');
     } catch (err: any) {
-      console.error("OTP Verification Error:", err.code, err.message);
       toast({
         title: "Invalid OTP",
         description: "The code you entered is incorrect. Please try again.",
@@ -163,7 +161,6 @@ export default function AdminLoginPage() {
       }
       router.push('/admin');
     } catch (err: any) {
-      console.error("Email Auth Error:", err.code, err.message);
       let message = "An error occurred. Please try again.";
       
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
