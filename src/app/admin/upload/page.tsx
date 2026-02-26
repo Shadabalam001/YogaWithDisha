@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Upload, ArrowLeft, Loader2, CheckCircle2, Video } from 'lucide-react';
+import { Sparkles, Upload, ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { generateVideoContent } from '@/ai/flows/admin-video-content-generator';
 import { useToast } from '@/hooks/use-toast';
@@ -47,23 +47,29 @@ export default function AdminUploadPage() {
       setGenerated(result);
       toast({ title: "Content Generated", description: "AI has optimized your video metadata." });
     } catch (err) {
-      toast({ title: "AI Error", description: "Failed to generate content.", variant: "destructive" });
+      toast({ title: "AI Error", description: "Failed to generate content. Please try again.", variant: "destructive" });
     } finally {
       setIsGenerating(false);
     }
   };
 
   const handleSave = async () => {
-    if (!generated || !user) return;
+    if (!generated || !user) {
+      toast({ title: "Error", description: "Metadata must be generated before publishing.", variant: "destructive" });
+      return;
+    }
     
     setIsSaving(true);
     try {
+      // Create a reference seed for the thumbnail to keep it consistent for this upload
+      const thumbnailSeed = Math.floor(Math.random() * 1000);
+
       await addDoc(collection(db, 'videoSessions'), {
         title: generated.generatedTitle,
         description: generated.description,
         tags: generated.tags,
         videoUrl: form.videoUrl,
-        thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/800/450`,
+        thumbnailUrl: `https://picsum.photos/seed/${thumbnailSeed}/800/450`,
         durationMinutes: Number(form.durationMinutes),
         uploadDate: new Date().toISOString(),
         trainerId: user.uid,
@@ -84,23 +90,23 @@ export default function AdminUploadPage() {
       <Navbar />
       <main className="flex-1 container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto space-y-8">
-          <Link href="/admin" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary">
+          <Link href="/admin" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
             <ArrowLeft className="mr-2 w-4 h-4" /> Back to Dashboard
           </Link>
 
           <div className="grid lg:grid-cols-2 gap-8">
             {/* Upload Form */}
-            <Card className="border-none shadow-lg rounded-3xl overflow-hidden">
-              <CardHeader className="bg-white border-b">
+            <Card className="border-none shadow-lg rounded-3xl overflow-hidden bg-white">
+              <CardHeader className="border-b">
                 <CardTitle className="text-xl">Session Details</CardTitle>
-                <CardDescription>Enter details to publish your new session.</CardDescription>
+                <CardDescription>Enter basic details to allow AI to optimize your content.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="title">Rough Title</Label>
                   <Input 
                     id="title" 
-                    placeholder="e.g., Morning flow 1" 
+                    placeholder="e.g., Sunday morning flow" 
                     className="rounded-xl"
                     value={form.originalTitle}
                     onChange={(e) => setForm({...form, originalTitle: e.target.value})}
@@ -129,21 +135,21 @@ export default function AdminUploadPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="videoUrl">Video URL</Label>
+                  <Label htmlFor="videoUrl">Video File URL</Label>
                   <Input 
                     id="videoUrl" 
-                    placeholder="https://your-video-host.com/clip.mp4" 
+                    placeholder="https://example.com/your-video.mp4" 
                     className="rounded-xl"
                     value={form.videoUrl}
                     onChange={(e) => setForm({...form, videoUrl: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="transcript">Session Notes / Transcript</Label>
+                  <Label htmlFor="transcript">Notes / Key Focus Points</Label>
                   <Textarea 
                     id="transcript" 
-                    placeholder="Describe what happens in the video for AI optimization..." 
-                    className="min-h-[120px] rounded-xl"
+                    placeholder="Focusing on hip openers and breathing..." 
+                    className="min-h-[100px] rounded-xl"
                     value={form.videoTranscript}
                     onChange={(e) => setForm({...form, videoTranscript: e.target.value})}
                   />
@@ -151,7 +157,7 @@ export default function AdminUploadPage() {
                 <Button 
                   onClick={handleGenerate}
                   disabled={isGenerating || isSaving}
-                  className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 shadow-md"
+                  className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 shadow-md text-white font-bold"
                 >
                   {isGenerating ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Sparkles className="w-5 h-5 mr-2" />}
                   Generate AI Metadata
@@ -161,29 +167,29 @@ export default function AdminUploadPage() {
 
             {/* AI Result */}
             <div className="space-y-6">
-              <Card className={`border-none shadow-lg rounded-3xl overflow-hidden transition-all duration-500 ${!generated ? 'opacity-50 blur-[2px] pointer-events-none' : 'opacity-100'}`}>
-                <CardHeader className="bg-secondary/20 border-b">
+              <Card className={`border-none shadow-lg rounded-3xl overflow-hidden transition-all duration-500 bg-white ${!generated ? 'opacity-50 blur-[1px] grayscale pointer-events-none' : 'opacity-100'}`}>
+                <CardHeader className="bg-secondary/10 border-b">
                   <CardTitle className="text-xl flex items-center gap-2">
                     <Sparkles className="text-primary w-5 h-5" /> AI Suggestion
                   </CardTitle>
-                  <CardDescription>Optimized for engagement and SEO</CardDescription>
+                  <CardDescription>Optimized for student engagement</CardDescription>
                 </CardHeader>
                 <CardContent className="p-8 space-y-6">
                   {generated ? (
                     <>
                       <div className="space-y-2">
-                        <Label className="text-primary">Generated Title</Label>
-                        <Input value={generated.generatedTitle} readOnly className="rounded-xl border-primary/20 bg-white" />
+                        <Label className="text-primary font-bold">Optimized Title</Label>
+                        <Input value={generated.generatedTitle} readOnly className="rounded-xl border-primary/20 bg-muted/20" />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-primary">Description</Label>
-                        <Textarea value={generated.description} readOnly className="min-h-[120px] rounded-xl border-primary/20 bg-white" />
+                        <Label className="text-primary font-bold">Rich Description</Label>
+                        <Textarea value={generated.description} readOnly className="min-h-[120px] rounded-xl border-primary/20 bg-muted/20" />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-primary">Tags</Label>
+                        <Label className="text-primary font-bold">Tags</Label>
                         <div className="flex flex-wrap gap-2">
                           {generated.tags.map((tag: string, i: number) => (
-                            <div key={i} className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full border border-primary/20 font-medium">
+                            <div key={i} className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full border border-primary/20 font-bold">
                               #{tag}
                             </div>
                           ))}
@@ -193,28 +199,28 @@ export default function AdminUploadPage() {
                   ) : (
                     <div className="h-64 flex flex-col items-center justify-center text-muted-foreground gap-4 text-center">
                       <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-                        <Sparkles className="w-8 h-8" />
+                        <Sparkles className="w-8 h-8 opacity-20" />
                       </div>
-                      <p>Click "Generate" to see AI suggestions <br/> for your video content.</p>
+                      <p className="text-sm">Metadata will appear here after <br/> clicking "Generate AI Metadata".</p>
                     </div>
                   )}
                 </CardContent>
-                <CardFooter className="p-8 bg-white border-t">
+                <CardFooter className="p-8 border-t">
                   <Button 
                     onClick={handleSave} 
                     disabled={!generated || isSaving} 
-                    className="w-full h-12 rounded-xl bg-black text-white hover:bg-black/80"
+                    className="w-full h-12 rounded-xl bg-black text-white hover:bg-black/80 font-bold shadow-lg"
                   >
                     {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Upload className="w-4 h-4 mr-2" />}
-                    Publish Session
+                    Publish to Student Library
                   </Button>
                 </CardFooter>
               </Card>
 
               {generated && (
-                <div className="bg-white/50 p-6 rounded-3xl border border-dashed flex items-center gap-4 text-sm text-muted-foreground">
+                <div className="bg-primary/5 p-6 rounded-3xl border border-primary/10 flex items-center gap-4 text-sm text-muted-foreground">
                   <CheckCircle2 className="text-primary w-6 h-6 flex-shrink-0" />
-                  AI optimized content helps your students find exactly what they need for their morning practice.
+                  <p>Metadata generated! Click <strong>Publish</strong> to make this session available to your students.</p>
                 </div>
               )}
             </div>

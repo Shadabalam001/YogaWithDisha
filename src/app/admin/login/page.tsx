@@ -13,7 +13,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState('admin@yogawithdisha.com');
+  const [email, setEmail] = useState('dishagiri2006@gmail.com');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -23,18 +23,19 @@ export default function AdminLoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password) {
-      toast({ title: "Error", description: "Please enter your password.", variant: "destructive" });
+      toast({ title: "Error", description: "Please enter your security key.", variant: "destructive" });
       return;
     }
 
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      toast({ title: "Welcome back, Disha!", description: "Access granted to admin dashboard." });
       router.push('/admin');
     } catch (err: any) {
       toast({ 
         title: "Login Failed", 
-        description: "Invalid credentials or unauthorized access. Please use your admin key.", 
+        description: "Invalid credentials. Please ensure the email and security key are correct.", 
         variant: "destructive" 
       });
     } finally {
@@ -54,7 +55,7 @@ export default function AdminLoginPage() {
             <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-2">
               <Lock className="w-8 h-8" />
             </div>
-            <CardTitle className="text-3xl font-bold font-headline">Admin Access</CardTitle>
+            <CardTitle className="text-3xl font-bold font-headline text-foreground">Admin Access</CardTitle>
             <CardDescription>Secure login for Yoga With Disha administrators</CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-10">
@@ -64,7 +65,7 @@ export default function AdminLoginPage() {
                 <Input 
                   id="email" 
                   type="email" 
-                  placeholder="admin@yogawithdisha.com" 
+                  placeholder="dishagiri2006@gmail.com" 
                   className="rounded-xl h-12" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -89,7 +90,7 @@ export default function AdminLoginPage() {
         </Card>
         
         <p className="text-center text-xs text-muted-foreground">
-          Protected by Yoga With Disha security systems. Unauthorized access is strictly prohibited.
+          Protected by Yoga With Disha security systems.
         </p>
       </div>
     </div>
