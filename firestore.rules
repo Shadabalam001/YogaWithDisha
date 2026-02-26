@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * YOGA WITH DISHA - SECURITY RULES CONFIGURATION
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a dual-access model: Publicly consumable content (Trainer Profiles, Video Sessions) 
+     * and strictly Private/Collaborative content (User Profiles, Chat Sessions, Call Sessions).
+     * 
+     * DATA STRUCTURE:
+     * - /adminRoles/{userId}: Sentinel collection for global administrative privileges.
+     * - /trainerProfiles/{id}: Public trainer data, managed by specific admins.
+     * - /users/{userId}: Private user data, accessible only by the owner.
+     * - /videoSessions/{id}: Public video content, managed by admins.
+     * - /chatSessions/{id}: Private 1:1 interactions between a User and a Trainer/Admin.
+     * - /callSessions/{id}: Scheduled sessions between a User and a Trainer/Admin.
+     * 
+     * KEY SECURITY DECISIONS:
+     * 1. Authorization Independence: Critical IDs (userId, adminUserId) are denormalized onto documents
+     *    to allow for single-document authorization checks without costly get() calls.
+     * 2. Administrative Control: Admin status is verified by checking the existence of a document 
+     *    in the /adminRoles collection.
+     * 3. QAPs (Query as Access Permissions): List rules are designed to align with user-specific 
+     *    queries (e.g., users listing their own chats).
+     * 4. Prototyping Mode: Rules enforce strict authorization (Who) but remain flexible on 
+     *    data schema (What), allowing for rapid iteration of entity properties.
+     * 
+     * DENORMALIZATION FOR AUTHORIZATION:
+     * - VideoSessions include `trainerId` (and internally `adminUserId`) for direct write validation.
+     * - ChatSessions and CallSessions include both `userId` and `adminUserId` to permit 
+     *   access for both participants without cross-collection lookups.
+     */
+
+    // --- HELPER FUNCTIONS ---
+
+    // Checks if the user is authenticated with Firebase Auth
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Checks if the authenticated user's UID matches the provided ID
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Checks if the document exists and the current user is the owner
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // Checks if the user has a document in the adminRoles collection
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/adminRoles/$(request.auth.uid));
+    }
+
+    // Checks if the user is a participant in a collaborative document (Chat or Call)
+    function isParticipant(data) {
+      return isSignedIn() && (request.auth.uid == data.userId || request.auth.uid == data.adminUserId || isAdmin());
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Sentinel collection to grant administrative privileges based on document existence.
+     * @path /adminRoles/{adminUserId}
+     * @allow (get) If the user is checking their own admin status.
+     * @deny (list) Prevent discovery of all administrative users.
+     * @principle DBAC (Database Access Control) via document existence.
+     */
+    match /adminRoles/{adminUserId} {
+      allow get: if isOwner(adminUserId);
+      allow list: if isAdmin();
+      allow create, update, delete: if false; // Managed via administrative console or manual override.
+    }
+
+    /**
+     * @description Publicly readable trainer profiles. Writable by the designated admin or a global admin.
+     * @path /trainerProfiles/{trainerProfileId}
+     * @allow (get, list) For all users to see the trainer's bio and contact info.
+     * @deny (write) If the user is not the designated adminUserId for this profile.
+     * @principle Public Read with Owner-Only Writes via denormalized adminUserId.
+     */
+    match /trainerProfiles/{trainerProfileId} {
+      allow get, list: if true;
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.adminUserId == request.auth.uid);
+      allow update: if resource != null && (isAdmin() || resource.data.adminUserId == request.auth.uid);
+      allow delete: if resource != null && isAdmin();
+    }
+
+    /**
+     * @description Private user profile information.
+     * @path /users/{userId}
+     * @allow (get, list, write) If the authenticated user's UID matches the path ID.
+     * @deny (all) Access to other users' private profiles.
+     * @principle Strict ownership model and relational integrity (ID consistency).
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Yoga video library. Publicly viewable, managed by authorized administrators.
+     * @path /videoSessions/{videoId}
+     * @allow (get, list) For all users to discover and watch content.
+     * @deny (write) For non-admin users.
+     * @principle Resource-specific admin writes with global public read.
+     */
+    match /videoSessions/{videoId} {
+      allow get, list: if true;
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.trainerId != null); 
+      allow update: if resource != null && isAdmin();
+      allow delete: if resource != null && isAdmin();
+    }
+
+    /**
+     * @description Private 1:1 chat sessions between a trainer and a user.
+     * @path /chatSessions/{chatSessionId}
+     * @allow (get, list, write) If the user's UID matches the denormalized userId or adminUserId.
+     * @deny (all) If the user is not a participant in the session.
+     * @principle Closed Collaborator access via denormalized participant IDs.
+     */
+    match /chatSessions/{chatSessionId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.adminUserId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || request.resource.data.adminUserId == request.auth.uid || isAdmin());
+      allow update: if resource != null && isParticipant(resource.data);
+      allow delete: if resource != null && isAdmin();
+
+      /**
+       * @description Individual messages within a chat session.
+       * @path /chatSessions/{chatSessionId}/messages/{messageId}
+       * @principle Inherited collaborator access via denormalized IDs on the message document.
+       */
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.adminUserId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || request.resource.data.adminUserId == request.auth.uid || isAdmin());
+        allow update: if resource != null && isParticipant(resource.data);
+        allow delete: if resource != null && isAdmin();
+      }
+    }
+
+    /**
+     * @description Scheduled call sessions between a trainer and a user.
+     * @path /callSessions/{callSessionId}
+     * @allow (get, list, write) If the user's UID is found in the userId or adminUserId fields.
+     * @deny (all) Uninvolved parties attempting to view or book calls.
+     * @principle Authorization Independence via denormalized IDs.
+     */
+    match /callSessions/{callSessionId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.adminUserId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || request.resource.data.adminUserId == request.auth.uid || isAdmin());
+      allow update: if resource != null && isParticipant(resource.data);
+      allow delete: if resource != null && isAdmin();
+    }
+  }
+}

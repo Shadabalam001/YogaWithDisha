@@ -1,0 +1,455 @@
+{
+  "entities": {
+    "AdminUser": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminUser",
+      "type": "object",
+      "description": "Represents an administrator user who manages the platform, such as uploading videos or overseeing bookings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdminUser entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique username for the administrator to log in. This should not be used for authentication credentials directly."
+        },
+        "email": {
+          "type": "string",
+          "description": "Contact email address for the administrator.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the administrator (e.g., Disha)."
+        },
+        "role": {
+          "type": "string",
+          "description": "The administrative role of the user (e.g., 'admin', 'editor')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the admin user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the admin user account was last updated.",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "description": "Timestamp of the administrator's last successful login.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "name",
+        "role",
+        "createdAt"
+      ]
+    },
+    "TrainerProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TrainerProfile",
+      "type": "object",
+      "description": "Represents the public-facing profile of the yoga trainer (Disha), including social media links and contact information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TrainerProfile entity."
+        },
+        "adminUserId": {
+          "type": "string",
+          "description": "Reference to the AdminUser who manages this trainer profile. (Relationship: AdminUser 1:1 TrainerProfile)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the trainer."
+        },
+        "bio": {
+          "type": "string",
+          "description": "A brief biography or description of the trainer's expertise and philosophy."
+        },
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "URL to the trainer's profile picture.",
+          "format": "uri"
+        },
+        "instagramUrl": {
+          "type": "string",
+          "description": "URL to the trainer's Instagram profile.",
+          "format": "uri"
+        },
+        "facebookUrl": {
+          "type": "string",
+          "description": "URL to the trainer's Facebook profile.",
+          "format": "uri"
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "URL to the trainer's YouTube channel.",
+          "format": "uri"
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "A dedicated contact email address for the trainer.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "A dedicated contact phone number for the trainer."
+        },
+        "availabilitySchedule": {
+          "type": "string",
+          "description": "A descriptive string indicating the trainer's general availability for calls/bookings (e.g., 'Mon-Fri 9 AM - 5 PM PST')."
+        }
+      },
+      "required": [
+        "id",
+        "adminUserId",
+        "name",
+        "bio",
+        "profilePictureUrl",
+        "contactEmail"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a general user of the 'Yoga With Disha' application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for communication.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was registered.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user's profile was last updated.",
+          "format": "date-time"
+        },
+        "receivesNotifications": {
+          "type": "boolean",
+          "description": "Indicates whether the user wishes to receive notifications (e.g., for call reminders or new video releases)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "createdAt",
+        "receivesNotifications"
+      ]
+    },
+    "VideoSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "VideoSession",
+      "type": "object",
+      "description": "Represents a pre-recorded yoga video session uploaded by the trainer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the VideoSession entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the yoga video session."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the video session, potentially AI-generated for discoverability."
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "URL to the hosted video file of the yoga session.",
+          "format": "uri"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "URL to the thumbnail image for the video session.",
+          "format": "uri"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "The duration of the video session in minutes."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Timestamp when the video session was uploaded.",
+          "format": "date-time"
+        },
+        "trainerId": {
+          "type": "string",
+          "description": "Reference to the TrainerProfile who uploaded this video. (Relationship: TrainerProfile 1:N VideoSession)"
+        },
+        "tags": {
+          "type": "array",
+          "description": "A list of tags or keywords for the video session, enhancing search and discoverability.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "videoUrl",
+        "thumbnailUrl",
+        "durationMinutes",
+        "uploadDate",
+        "trainerId",
+        "tags"
+      ]
+    },
+    "ChatSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatSession",
+      "type": "object",
+      "description": "Represents a private one-on-one text messaging conversation between a user and the trainer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatSession entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User participating in this chat session. (Relationship: User 1:N ChatSession)"
+        },
+        "trainerId": {
+          "type": "string",
+          "description": "Reference to the TrainerProfile participating in this chat session. (Relationship: TrainerProfile 1:N ChatSession)"
+        },
+        "startedAt": {
+          "type": "string",
+          "description": "Timestamp when the chat session was initiated.",
+          "format": "date-time"
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "description": "Timestamp of the last message sent or received in this session.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the chat session (e.g., 'open', 'closed', 'archived')."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "trainerId",
+        "startedAt",
+        "status"
+      ]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "Represents an individual message within a ChatSession.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatMessage entity."
+        },
+        "chatSessionId": {
+          "type": "string",
+          "description": "Reference to the ChatSession this message belongs to. (Relationship: ChatSession 1:N ChatMessage)"
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Identifier of the sender (either User.id or TrainerProfile.id). This is for internal identification; the 'isFromTrainer' flag indicates role."
+        },
+        "isFromTrainer": {
+          "type": "boolean",
+          "description": "A boolean indicating if the message was sent by the trainer (true) or by a user (false)."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text content of the message."
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "Timestamp when the message was sent.",
+          "format": "date-time"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "A boolean indicating if the message has been read by the recipient."
+        }
+      },
+      "required": [
+        "id",
+        "chatSessionId",
+        "senderId",
+        "isFromTrainer",
+        "content",
+        "sentAt",
+        "isRead"
+      ]
+    },
+    "CallSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CallSession",
+      "type": "object",
+      "description": "Represents a scheduled one-on-one audio or video call session between a user and the trainer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CallSession entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who booked the call session. (Relationship: User 1:N CallSession)"
+        },
+        "trainerId": {
+          "type": "string",
+          "description": "Reference to the TrainerProfile for whom the call is scheduled. (Relationship: TrainerProfile 1:N CallSession)"
+        },
+        "scheduledTime": {
+          "type": "string",
+          "description": "The planned start time and date of the call session.",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "The planned duration of the call session in minutes."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of the call session, either 'audio' or 'video'."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the call session (e.g., 'scheduled', 'completed', 'cancelled', 'missed')."
+        },
+        "meetingLink": {
+          "type": "string",
+          "description": "A unique URL for joining the call session.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the call session was booked.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the call session details were last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "trainerId",
+        "scheduledTime",
+        "durationMinutes",
+        "type",
+        "status",
+        "meetingLink",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/adminRoles/{adminUserId}",
+        "definition": {
+          "entityName": "AdminUser",
+          "schema": {
+            "$ref": "#/backend/entities/AdminUser"
+          },
+          "description": "A sentinel collection to grant administrator privileges. The mere existence of a document here signifies that `{adminUserId}` is an administrator. This enables robust, authorization-independent global admin checks. The document itself may be empty or contain minimal data."
+        }
+      },
+      {
+        "path": "/trainerProfiles/{trainerProfileId}",
+        "definition": {
+          "entityName": "TrainerProfile",
+          "schema": {
+            "$ref": "#/backend/entities/TrainerProfile"
+          },
+          "description": "Stores the public profile details for the trainer. This collection is publicly readable. Writable only by the `adminUserId` specified within the document (which is already part of the schema) or by a global admin. For 'Yoga With Disha', this is expected to be a singleton document like '/trainerProfiles/disha'."
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores private user profile information. Accessible only by the authenticated user whose UID matches `{userId}`."
+        }
+      },
+      {
+        "path": "/videoSessions/{videoId}",
+        "definition": {
+          "entityName": "VideoSession",
+          "schema": {
+            "$ref": "#/backend/entities/VideoSession"
+          },
+          "description": "A collection of pre-recorded yoga video sessions. This collection is publicly readable for all users. Writable only by an authorized administrator. Includes denormalized 'adminUserId' (copied from the associated TrainerProfile) for authorization independence in write rules."
+        }
+      },
+      {
+        "path": "/chatSessions/{chatSessionId}",
+        "definition": {
+          "entityName": "ChatSession",
+          "schema": {
+            "$ref": "#/backend/entities/ChatSession"
+          },
+          "description": "Manages one-on-one chat sessions between a user and the trainer. Accessible by the `userId` (user participant) and the `adminUserId` (trainer's administrator) denormalized within the document. Includes denormalized 'adminUserId' for authorization independence and QAPs."
+        }
+      },
+      {
+        "path": "/chatSessions/{chatSessionId}/messages/{messageId}",
+        "definition": {
+          "entityName": "ChatMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ChatMessage"
+          },
+          "description": "Stores individual messages within a specific chat session. Accessible by the `userId` and `adminUserId` denormalized from the parent `ChatSession` document. Includes denormalized 'userId' and 'adminUserId' for authorization independence."
+        }
+      },
+      {
+        "path": "/callSessions/{callSessionId}",
+        "definition": {
+          "entityName": "CallSession",
+          "schema": {
+            "$ref": "#/backend/entities/CallSession"
+          },
+          "description": "Manages scheduled one-on-one call sessions between a user and the trainer. Accessible by the `userId` (user participant) and the `adminUserId` (trainer's administrator) denormalized within the document. Includes denormalized 'adminUserId' for authorization independence and QAPs."
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for \"Yoga With Disha\" prioritizes security, scalability, and debuggability by strictly adhering to the core design principles, particularly Authorization Independence (Mandate A) and QAPs (Rules are not Filters).Authorization Independence is achieved through strategic denormalization of authorization contexts:1.  **Admin Access**: Global admin privileges are managed by the existence of documents in the `/adminRoles/{adminUserId}` collection. This 'existence over content' approach for Database Access Control (DBAC) eliminates the need for `get()` calls in security rules, supporting atomic operations and providing clear authorization intent (Mandate C).2.  **TrainerProfile**: The `/trainerProfiles/{trainerProfileId}` document, representing Disha's public profile, includes the `adminUserId` directly. This allows explicit rule checks for modification by the associated administrator without requiring cross-document lookups (Mandate A).3.  **VideoSession**: Each document in `/videoSessions/{videoId}` will denormalize the `adminUserId` (copied from the `TrainerProfile` that uploaded it). This enables secure, atomic write operations by the designated administrator without `get()` calls in rules, while read access remains public.4.  **ChatSession & CallSession**: These collaborative entities, residing in `/chatSessions/{chatSessionId}` and `/callSessions/{callSessionId}` respectively, will explicitly include both `userId` (the user participant) and `adminUserId` (the administrator managing the trainer's interactions) directly within each document. This denormalization allows security rules to instantly determine authorized participants for read/write access without requiring `get()` calls to parent documents or the `TrainerProfile`.5.  **ChatMessage**: Each message in `/chatSessions/{chatSessionId}/messages/{messageId}` will denormalize both the `userId` and `adminUserId` from its parent `ChatSession`. This ensures that individual messages are secured independently, allowing rules to verify that only parties involved in the session can access specific messages, again without `get()` calls.QAPs (Rules are not Filters) are supported by structural segregation and denormalization:1.  **Public Data**: Collections like `/trainerProfiles` and `/videoSessions` are structured for public readability, allowing all users to `list` and view documents efficiently without filters. Write access is strictly limited to authorized admins, enforced by denormalized `adminUserId` checks.2.  **Private/Collaborative Data**: Collections such as `/users`, `/chatSessions`, and `/callSessions` leverage path-based ownership or denormalized participant IDs (`userId`, `adminUserId`). This design enables secure `list` queries where users can only retrieve their own relevant data (e.g., `db.collection('chatSessions').where('userId', '==', currentUser.uid)`), and administrators can similarly query their managed data. Security rules can then directly validate these conditions against document fields, satisfying the QAP mandate.Structural Segregation (Mandate B) is consistently applied, ensuring that all documents within a given collection share a homogeneous security posture. For example, all user profiles in `/users/{userId}` are private to their owners. Access Modeling (Mandate C) is standardized: user-owned data uses hierarchical paths (`/users/{userId}`), collaborative data uses denormalized participant IDs for clear authorization, and global roles are handled via existence in `/adminRoles/{adminUserId}`. Data Clarity and Predictability (Mandate D) are maintained through explicit state modeling, predictable schemas, and consistent naming conventions for fields and wildcards."
+  }
+}
