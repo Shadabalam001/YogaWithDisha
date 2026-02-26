@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,17 +29,20 @@ export default function AdminLoginPage() {
   const [isPhoneMode, setIsPhoneMode] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [errorHint, setErrorHint] = useState<string | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+  
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const router = useRouter();
   const auth = useAuth();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Cleanup recaptcha on unmount
+    setIsMounted(true);
     return () => {
-      if ((window as any).recaptchaVerifier) {
+      if (recaptchaVerifierRef.current) {
         try {
-          (window as any).recaptchaVerifier.clear();
-          (window as any).recaptchaVerifier = null;
+          recaptchaVerifierRef.current.clear();
+          recaptchaVerifierRef.current = null;
         } catch (e) {
           // Silent cleanup
         }
@@ -48,14 +51,17 @@ export default function AdminLoginPage() {
   }, []);
 
   const setupRecaptcha = () => {
-    if (!(window as any).recaptchaVerifier) {
+    if (!recaptchaVerifierRef.current && typeof window !== 'undefined') {
       try {
-        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-          size: 'invisible',
-          callback: () => {
-            // Recaptcha resolved
-          }
-        });
+        const container = document.getElementById('recaptcha-container');
+        if (container) {
+          recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+            size: 'invisible',
+            callback: () => {
+              // Recaptcha resolved
+            }
+          });
+        }
       } catch (e) {
         setErrorHint("Failed to initialize security verification. Please refresh the page.");
       }
@@ -67,7 +73,6 @@ export default function AdminLoginPage() {
     setIsLoading(true);
     setErrorHint(null);
 
-    // Ensure phone starts with +
     let finalPhone = phone.trim();
     if (!finalPhone.startsWith('+')) {
       finalPhone = '+' + finalPhone;
@@ -85,8 +90,10 @@ export default function AdminLoginPage() {
 
     try {
       setupRecaptcha();
-      const verifier = (window as any).recaptchaVerifier;
-      const result = await signInWithPhoneNumber(auth, finalPhone, verifier);
+      if (!recaptchaVerifierRef.current) {
+        throw new Error("Recaptcha container not found");
+      }
+      const result = await signInWithPhoneNumber(auth, finalPhone, recaptchaVerifierRef.current);
       setConfirmationResult(result);
       toast({
         title: "OTP Sent",
@@ -94,15 +101,11 @@ export default function AdminLoginPage() {
       });
     } catch (err: any) {
       let description = "Please check the phone number format.";
-      
       if (err.code === 'auth/operation-not-allowed') {
-        description = "Phone Authentication is not enabled. Go to Firebase Console > Authentication > Sign-in method and enable 'Phone'.";
+        description = "Phone Authentication is not enabled in Firebase Console.";
       } else if (err.code === 'auth/invalid-phone-number') {
-        description = "The phone number provided is invalid. Use international format (e.g., +91...).";
-      } else if (err.code === 'auth/too-many-requests') {
-        description = "Too many attempts. Please try again later.";
+        description = "The phone number provided is invalid.";
       }
-      
       setErrorHint(description);
       toast({
         title: "Failed to send OTP",
@@ -121,17 +124,10 @@ export default function AdminLoginPage() {
     setIsLoading(true);
     try {
       await confirmationResult.confirm(otp);
-      toast({
-        title: "Success",
-        description: "Welcome back, Disha!",
-      });
+      toast({ title: "Success", description: "Welcome back, Disha!" });
       router.push('/admin');
     } catch (err: any) {
-      toast({
-        title: "Invalid OTP",
-        description: "The code you entered is incorrect. Please try again.",
-        variant: "destructive"
-      });
+      toast({ title: "Invalid OTP", description: "The code is incorrect.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -142,23 +138,14 @@ export default function AdminLoginPage() {
     setErrorHint(null);
 
     if (!password || password.length < 6) {
-      toast({ 
-        title: "Invalid Password", 
-        description: "Password must be at least 6 characters.", 
-        variant: "destructive" 
-      });
+      toast({ title: "Invalid Password", description: "At least 6 characters.", variant: "destructive" });
       return;
     }
 
-    // New validation: Phone number is required for registration
     if (isSignUpMode) {
       const cleanPhone = phone.trim();
       if (!cleanPhone || cleanPhone === '+91' || cleanPhone.length < 10) {
-        toast({
-          title: "Phone Number Required",
-          description: "Please enter your phone number to register as an admin.",
-          variant: "destructive"
-        });
+        toast({ title: "Phone Number Required", description: "Enter phone to register.", variant: "destructive" });
         return;
       }
     }
@@ -167,31 +154,25 @@ export default function AdminLoginPage() {
     try {
       if (isSignUpMode) {
         await createUserWithEmailAndPassword(auth, email, password);
-        toast({ title: "Account Created!", description: "Welcome to your Yoga Admin Dashboard, Disha." });
+        toast({ title: "Account Created!", description: "Welcome, Disha." });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
-        toast({ title: "Welcome back, Disha!", description: "Access granted." });
+        toast({ title: "Welcome back!", description: "Access granted." });
       }
       router.push('/admin');
     } catch (err: any) {
-      let message = "An error occurred. Please try again.";
-      
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+      let message = "An error occurred.";
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
         message = "Incorrect credentials.";
-        setErrorHint("If this is your first time, try 'Sign Up' mode to create your account.");
-      } else if (err.code === 'auth/email-already-in-use') {
-        message = "This email is already registered.";
-        setErrorHint("Try logging in instead of signing up.");
-      } else if (err.code === 'auth/operation-not-allowed') {
-        message = "Email authentication is not enabled.";
-        setErrorHint("Enable Email/Password in the Firebase Console (Build > Authentication > Sign-in method).");
+        setErrorHint("If first time, use 'Sign Up' mode.");
       }
-      
       toast({ title: "Access Denied", description: message, variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (!isMounted) return null;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
@@ -211,8 +192,8 @@ export default function AdminLoginPage() {
             </CardTitle>
             <CardDescription>
               {isPhoneMode 
-                ? (confirmationResult ? "Enter the 6-digit code sent to your phone" : "Enter your phone number starting with +91")
-                : (isSignUpMode ? "Register your administrative credentials" : "Enter your email and security key")}
+                ? (confirmationResult ? "Enter verification code" : "Enter your phone number")
+                : (isSignUpMode ? "Register credentials" : "Enter email and security key")}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-8 pb-10">
@@ -232,7 +213,7 @@ export default function AdminLoginPage() {
                   <Label htmlFor="email">Email</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input id="email" type="email" placeholder="email@example.com" className="pl-10 rounded-xl h-12" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 rounded-xl h-12" required />
                   </div>
                 </div>
 
@@ -241,15 +222,7 @@ export default function AdminLoginPage() {
                     <Label htmlFor="reg-phone">Phone Number</Label>
                     <div className="relative">
                       <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input 
-                        id="reg-phone" 
-                        type="tel" 
-                        placeholder="+91..." 
-                        className="pl-10 rounded-xl h-12" 
-                        value={phone} 
-                        onChange={(e) => setPhone(e.target.value)} 
-                        required
-                      />
+                      <Input id="reg-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="pl-10 rounded-xl h-12" required />
                     </div>
                   </div>
                 )}
@@ -258,7 +231,7 @@ export default function AdminLoginPage() {
                   <Label htmlFor="password">Security Key</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input id="password" type="password" placeholder="Key" className="pl-10 rounded-xl h-12" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 rounded-xl h-12" required />
                   </div>
                 </div>
                 <Button type="submit" disabled={isLoading} className="w-full h-12 rounded-xl text-lg font-bold shadow-lg">
@@ -272,16 +245,15 @@ export default function AdminLoginPage() {
                     <Label htmlFor="phone">Phone Number</Label>
                     <div className="relative">
                       <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="phone" type="tel" placeholder="+91..." className="pl-10 rounded-xl h-12" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+                      <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="pl-10 rounded-xl h-12" required />
                     </div>
-                    <p className="text-[10px] text-muted-foreground px-1">Must include international prefix, e.g. +91.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <Label htmlFor="otp">Verification Code</Label>
                     <div className="relative">
                       <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="otp" type="text" placeholder="123456" className="pl-10 rounded-xl h-12 text-center text-2xl tracking-[0.5em] font-bold" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} required />
+                      <Input id="otp" type="text" value={otp} onChange={(e) => setOtp(e.target.value)} className="pl-10 rounded-xl h-12 text-center text-2xl tracking-[0.5em] font-bold" maxLength={6} required />
                     </div>
                   </div>
                 )}
@@ -290,7 +262,7 @@ export default function AdminLoginPage() {
                 </Button>
                 {confirmationResult && (
                   <Button type="button" variant="ghost" className="w-full" onClick={() => setConfirmationResult(null)}>
-                    Back to phone entry
+                    Back
                   </Button>
                 )}
               </form>
@@ -298,11 +270,11 @@ export default function AdminLoginPage() {
             
             <div className="flex flex-col gap-2 text-center pt-6 border-t mt-6">
               <Button type="button" variant="ghost" className="text-sm text-primary" onClick={() => { setIsPhoneMode(!isPhoneMode); setConfirmationResult(null); setErrorHint(null); }}>
-                {isPhoneMode ? "Use Email Login instead" : "Use Phone OTP instead"}
+                {isPhoneMode ? "Use Email Login" : "Use Phone OTP"}
               </Button>
               {!isPhoneMode && (
                 <Button type="button" variant="ghost" className="text-sm text-muted-foreground" onClick={() => setIsSignUpMode(!isSignUpMode)}>
-                  {isSignUpMode ? "Have an account? Log In" : "Need to register? Sign Up"}
+                  {isSignUpMode ? "Have an account? Log In" : "Register as Admin"}
                 </Button>
               )}
             </div>

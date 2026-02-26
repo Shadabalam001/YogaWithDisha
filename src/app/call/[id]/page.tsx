@@ -17,11 +17,13 @@ export default function CallPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const dishaProfile = PlaceHolderImages.find(img => img.id === 'profile-disha');
 
   useEffect(() => {
+    setIsMounted(true);
     const getCameraPermission = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
@@ -53,6 +55,8 @@ export default function CallPage() {
   const handleEndCall = () => {
     router.back();
   };
+
+  if (!isMounted) return <div className="min-h-screen bg-zinc-950" />;
 
   return (
     <div className="min-h-screen bg-zinc-950 flex flex-col p-4 md:p-8">
