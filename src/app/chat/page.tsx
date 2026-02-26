@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,8 +50,12 @@ export default function ChatPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground"><Phone className="w-5 h-5" /></Button>
-              <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground"><Video className="w-5 h-5" /></Button>
+              <Link href="/call/direct-audio">
+                <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground"><Phone className="w-5 h-5" /></Button>
+              </Link>
+              <Link href="/call/direct-video">
+                <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground"><Video className="w-5 h-5" /></Button>
+              </Link>
               <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground"><MoreHorizontal className="w-5 h-5" /></Button>
             </div>
           </div>

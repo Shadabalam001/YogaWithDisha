@@ -101,15 +101,17 @@ export default function AdminDashboard() {
                 </CardHeader>
                 <CardContent className="px-0 space-y-4">
                   {[
-                    { time: '10:30 AM', user: 'Sarah Jenkins', type: 'Video' },
-                    { time: '02:00 PM', user: 'Michael Chen', type: 'Audio' },
+                    { id: '123', time: '10:30 AM', user: 'Sarah Jenkins', type: 'Video' },
+                    { id: '456', time: '02:00 PM', user: 'Michael Chen', type: 'Audio' },
                   ].map((call, i) => (
                     <div key={i} className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-muted-foreground/10">
                       <div>
                         <p className="font-bold">{call.user}</p>
                         <p className="text-xs text-muted-foreground">{call.time} • {call.type} Call</p>
                       </div>
-                      <Button size="sm" variant="outline" className="rounded-full">Start</Button>
+                      <Link href={`/call/${call.id}`}>
+                        <Button size="sm" variant="outline" className="rounded-full">Start</Button>
+                      </Link>
                     </div>
                   ))}
                   <Button variant="ghost" className="w-full text-muted-foreground">Manage Schedule</Button>
