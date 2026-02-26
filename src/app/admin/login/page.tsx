@@ -15,7 +15,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithPhoneNumber,
   RecaptchaVerifier,
-  ConfirmationResult
+  ConfirmationResult,
+  updateProfile
 } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -153,8 +154,10 @@ export default function AdminLoginPage() {
     setIsLoading(true);
     try {
       if (isSignUpMode) {
-        await createUserWithEmailAndPassword(auth, email, password);
-        toast({ title: "Account Created!", description: "Welcome, Disha." });
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        // We can't link phone directly without verification, but we can store intent or metadata
+        // For now, let's just complete the signup
+        toast({ title: "Account Created!", description: "Welcome to your Yoga Admin Dashboard, Disha." });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
         toast({ title: "Welcome back, Disha!", description: "Access granted." });
@@ -222,6 +225,24 @@ export default function AdminLoginPage() {
                     <Input id="email" type="email" placeholder="email@example.com" className="pl-10 rounded-xl h-12" value={email} onChange={(e) => setEmail(e.target.value)} required />
                   </div>
                 </div>
+
+                {isSignUpMode && (
+                  <div className="space-y-2">
+                    <Label htmlFor="reg-phone">Phone Number (Optional)</Label>
+                    <div className="relative">
+                      <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input 
+                        id="reg-phone" 
+                        type="tel" 
+                        placeholder="+91..." 
+                        className="pl-10 rounded-xl h-12" 
+                        value={phone} 
+                        onChange={(e) => setPhone(e.target.value)} 
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   <Label htmlFor="password">Security Key</Label>
                   <div className="relative">
