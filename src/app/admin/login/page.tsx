@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -37,19 +36,29 @@ export default function AdminLoginPage() {
   useEffect(() => {
     // Cleanup recaptcha on unmount
     return () => {
-      const widget = document.getElementById('recaptcha-container');
-      if (widget) widget.innerHTML = '';
+      if ((window as any).recaptchaVerifier) {
+        try {
+          (window as any).recaptchaVerifier.clear();
+          (window as any).recaptchaVerifier = null;
+        } catch (e) {
+          console.error("Cleanup error:", e);
+        }
+      }
     };
   }, []);
 
   const setupRecaptcha = () => {
     if (!(window as any).recaptchaVerifier) {
-      (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        size: 'invisible',
-        callback: () => {
-          console.log('Recaptcha resolved');
-        }
-      });
+      try {
+        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+          size: 'invisible',
+          callback: () => {
+            console.log('Recaptcha resolved');
+          }
+        });
+      } catch (e) {
+        console.error("Recaptcha setup failed:", e);
+      }
     }
   };
 
@@ -57,6 +66,16 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setIsLoading(true);
     setErrorHint(null);
+
+    if (!phone.startsWith('+')) {
+      toast({
+        title: "Invalid Format",
+        description: "Please include the country code (e.g., +1234567890).",
+        variant: "destructive"
+      });
+      setIsLoading(false);
+      return;
+    }
 
     try {
       setupRecaptcha();
@@ -68,10 +87,20 @@ export default function AdminLoginPage() {
         description: "Please check your phone for the verification code.",
       });
     } catch (err: any) {
-      console.error("Phone Auth Error:", err);
+      console.error("Phone Auth Error:", err.code, err.message);
+      let description = err.message || "Please check the phone number format.";
+      
+      if (err.code === 'auth/operation-not-allowed') {
+        description = "Phone Authentication is not enabled in your project. Please enable it in the Firebase Console (Build > Authentication > Sign-in method).";
+      } else if (err.code === 'auth/invalid-phone-number') {
+        description = "The phone number provided is invalid. Use international format (e.g., +1...).";
+      } else if (err.code === 'auth/too-many-requests') {
+        description = "Too many attempts. Please try again later.";
+      }
+      
       toast({
         title: "Failed to send OTP",
-        description: err.message || "Please check the phone number format (e.g., +1234567890).",
+        description: description,
         variant: "destructive"
       });
     } finally {
@@ -92,6 +121,7 @@ export default function AdminLoginPage() {
       });
       router.push('/admin');
     } catch (err: any) {
+      console.error("OTP Verification Error:", err.code, err.message);
       toast({
         title: "Invalid OTP",
         description: "The code you entered is incorrect. Please try again.",
@@ -126,11 +156,20 @@ export default function AdminLoginPage() {
       }
       router.push('/admin');
     } catch (err: any) {
+      console.error("Email Auth Error:", err.code, err.message);
       let message = "An error occurred. Please try again.";
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
+      
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         message = "Incorrect credentials.";
-        setErrorHint("If this is your first time, try 'Sign Up' mode.");
+        setErrorHint("If this is your first time, try 'Sign Up' mode to create your account.");
+      } else if (err.code === 'auth/email-already-in-use') {
+        message = "This email is already registered.";
+        setErrorHint("Try logging in instead of signing up.");
+      } else if (err.code === 'auth/operation-not-allowed') {
+        message = "Email authentication is not enabled.";
+        setErrorHint("Enable Email/Password in the Firebase Console (Build > Authentication > Sign-in method).");
       }
+      
       toast({ title: "Access Denied", description: message, variant: "destructive" });
     } finally {
       setIsLoading(false);
@@ -164,7 +203,7 @@ export default function AdminLoginPage() {
               <div className="mb-6">
                 <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-800">
                   <AlertCircle className="h-4 w-4 text-red-600" />
-                  <AlertTitle className="text-xs font-bold">Hint</AlertTitle>
+                  <AlertTitle className="text-xs font-bold uppercase tracking-widest">Guidance</AlertTitle>
                   <AlertDescription className="text-xs">{errorHint}</AlertDescription>
                 </Alert>
               </div>
@@ -199,6 +238,7 @@ export default function AdminLoginPage() {
                       <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input id="phone" type="tel" placeholder="+1234567890" className="pl-10 rounded-xl h-12" value={phone} onChange={(e) => setPhone(e.target.value)} required />
                     </div>
+                    <p className="text-[10px] text-muted-foreground px-1">Include international prefix, e.g. +91 for India.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -221,7 +261,7 @@ export default function AdminLoginPage() {
             )}
             
             <div className="flex flex-col gap-2 text-center pt-6 border-t mt-6">
-              <Button type="button" variant="ghost" className="text-sm text-primary" onClick={() => { setIsPhoneMode(!isPhoneMode); setConfirmationResult(null); }}>
+              <Button type="button" variant="ghost" className="text-sm text-primary" onClick={() => { setIsPhoneMode(!isPhoneMode); setConfirmationResult(null); setErrorHint(null); }}>
                 {isPhoneMode ? "Use Email Login instead" : "Use Phone OTP instead"}
               </Button>
               {!isPhoneMode && (
