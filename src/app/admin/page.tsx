@@ -7,14 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Video, Users, Calendar, Settings, ArrowRight, TrendingUp } from 'lucide-react';
+import { Plus, Video, Users, Calendar, Settings, ArrowRight, TrendingUp, Loader2 } from 'lucide-react';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export default function AdminDashboard() {
-  const [videos] = useState([
-    { id: 1, title: 'Gentle Flow', views: 1240, date: '2024-03-01', status: 'Published' },
-    { id: 2, title: 'Power Vinyasa', views: 890, date: '2024-02-28', status: 'Published' },
-    { id: 3, title: 'Stress Relief Yoga', views: 2300, date: '2024-02-25', status: 'Published' },
-  ]);
+  const db = useFirestore();
+  const videosQuery = useMemoFirebase(() => collection(db, 'videoSessions'), [db]);
+  const { data: videos, isLoading } = useCollection(videosQuery);
 
   return (
     <div className="flex flex-col min-h-screen bg-muted/30">
@@ -38,7 +38,7 @@ export default function AdminDashboard() {
             {[
               { label: 'Total Students', value: '1,248', icon: <Users />, color: 'bg-blue-500' },
               { label: 'Total Views', value: '45.2k', icon: <TrendingUp />, color: 'bg-green-500' },
-              { label: 'Active Videos', value: '32', icon: <Video />, color: 'bg-primary' },
+              { label: 'Active Videos', value: videos?.length.toString() || '0', icon: <Video />, color: 'bg-primary' },
               { label: 'Upcoming Calls', value: '8', icon: <Calendar />, color: 'bg-orange-500' },
             ].map((stat, i) => (
               <Card key={i} className="border-none shadow-sm rounded-2xl overflow-hidden">
@@ -58,37 +58,50 @@ export default function AdminDashboard() {
           <div className="grid lg:grid-cols-3 gap-8">
             <Card className="lg:col-span-2 border-none shadow-sm rounded-3xl overflow-hidden">
               <CardHeader className="bg-white p-6 border-b">
-                <CardTitle className="text-xl">Recent Uploads</CardTitle>
-                <CardDescription>Your latest recorded yoga sessions</CardDescription>
+                <CardTitle className="text-xl">Session Library</CardTitle>
+                <CardDescription>Manage your recorded yoga sessions</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Video Title</TableHead>
-                      <TableHead>Views</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {videos.map((video) => (
-                      <TableRow key={video.id}>
-                        <TableCell className="font-medium">{video.title}</TableCell>
-                        <TableCell>{video.views}</TableCell>
-                        <TableCell>{video.date}</TableCell>
-                        <TableCell><Badge variant="outline" className="text-green-600 bg-green-50 border-green-200">{video.status}</Badge></TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="sm">Edit</Button>
-                        </TableCell>
+                {isLoading ? (
+                  <div className="p-12 flex justify-center">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Video Title</TableHead>
+                        <TableHead>Duration</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {videos?.map((video) => (
+                        <TableRow key={video.id}>
+                          <TableCell className="font-medium">{video.title}</TableCell>
+                          <TableCell>{video.durationMinutes}m</TableCell>
+                          <TableCell>{new Date(video.uploadDate).toLocaleDateString()}</TableCell>
+                          <TableCell><Badge variant="outline" className="text-green-600 bg-green-50 border-green-200">Published</Badge></TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm">Edit</Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {(!videos || videos.length === 0) && (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
+                            No videos uploaded yet.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                )}
                 <div className="p-4 border-t text-center">
                   <Link href="/videos" className="text-sm font-medium text-primary hover:underline flex items-center justify-center gap-1">
-                    View all sessions <ArrowRight className="w-4 h-4" />
+                    View library as student <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </CardContent>

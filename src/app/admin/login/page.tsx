@@ -6,17 +6,39 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Lock, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminLoginPage() {
-  const [pass, setPass] = useState('');
+  const [email, setEmail] = useState('admin@yogawithdisha.com');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pass === 'admin123') {
+    if (!password) {
+      toast({ title: "Error", description: "Please enter your password.", variant: "destructive" });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
       router.push('/admin');
+    } catch (err: any) {
+      toast({ 
+        title: "Login Failed", 
+        description: "Invalid credentials or unauthorized access. Please use your admin key.", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -39,21 +61,28 @@ export default function AdminLoginPage() {
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="email">Admin Email</Label>
-                <Input id="email" type="email" placeholder="admin@yogawithdisha.com" className="rounded-xl h-12" defaultValue="admin@yogawithdisha.com" />
+                <Input 
+                  id="email" 
+                  type="email" 
+                  placeholder="admin@yogawithdisha.com" 
+                  className="rounded-xl h-12" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Security Key</Label>
                 <Input 
                   id="password" 
                   type="password" 
-                  placeholder="Enter access code" 
+                  placeholder="Enter your security key" 
                   className="rounded-xl h-12"
-                  value={pass}
-                  onChange={(e) => setPass(e.target.value)}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
-              <Button type="submit" className="w-full h-12 rounded-xl text-lg font-bold shadow-lg hover:shadow-xl transition-all">
-                Access Dashboard
+              <Button type="submit" disabled={isLoading} className="w-full h-12 rounded-xl text-lg font-bold shadow-lg hover:shadow-xl transition-all">
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : "Access Dashboard"}
               </Button>
             </form>
           </CardContent>

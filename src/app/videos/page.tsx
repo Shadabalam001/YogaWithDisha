@@ -7,30 +7,30 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Play, Search, Sparkles } from 'lucide-react';
+import { Play, Search, Sparkles, Loader2 } from 'lucide-react';
 import { userVideoRecommender } from '@/ai/flows/user-video-recommender';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export default function VideoLibraryPage() {
   const [query, setQuery] = useState('');
   const [recommendations, setRecommendations] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false);
+
+  const db = useFirestore();
+  const videosQuery = useMemoFirebase(() => collection(db, 'videoSessions'), [db]);
+  const { data: videos, isLoading } = useCollection(videosQuery);
 
   const handleRecommend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query) return;
-    setIsLoading(true);
+    setIsAiLoading(true);
     try {
       const result = await userVideoRecommender({ moodOrGoal: query });
       setRecommendations(result.recommendations);
     } finally {
-      setIsLoading(false);
+      setIsAiLoading(false);
     }
-  };
-
-  const getThumb = (idx: number) => {
-    const thumbs = PlaceHolderImages.filter(img => img.id.includes('video-thumbnail'));
-    return thumbs[idx % thumbs.length]?.imageUrl || 'https://picsum.photos/seed/yoga/800/450';
   };
 
   return (
@@ -53,8 +53,8 @@ export default function VideoLibraryPage() {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <Button disabled={isLoading} type="submit" className="rounded-full h-12 px-6 bg-primary hover:bg-primary/90">
-              {isLoading ? 'Finding...' : 'Ask Disha'}
+            <Button disabled={isAiLoading} type="submit" className="rounded-full h-12 px-6 bg-primary hover:bg-primary/90">
+              {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : 'Ask Disha'}
               <Sparkles className="ml-2 w-4 h-4" />
             </Button>
           </form>
@@ -69,7 +69,12 @@ export default function VideoLibraryPage() {
               {recommendations.map((video, idx) => (
                 <Card key={video.id} className="overflow-hidden group border-none shadow-lg rounded-2xl bg-secondary/10">
                   <div className="relative aspect-video">
-                    <Image src={getThumb(idx)} alt={video.title} fill className="object-cover group-hover:scale-105 transition-transform" />
+                    <Image 
+                      src={`https://picsum.photos/seed/reco${idx}/800/450`} 
+                      alt={video.title} 
+                      fill 
+                      className="object-cover group-hover:scale-105 transition-transform" 
+                    />
                     <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="secondary" size="icon" className="rounded-full w-12 h-12 shadow-xl">
                         <Play className="fill-current" />
@@ -93,29 +98,52 @@ export default function VideoLibraryPage() {
             </div>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Card key={i} className="overflow-hidden group border-none shadow-sm hover:shadow-xl transition-all rounded-2xl">
-                <div className="relative aspect-video bg-muted overflow-hidden">
-                   <Image src={getThumb(i)} alt="Session" fill className="object-cover group-hover:scale-110 transition-transform duration-500" />
-                   <Badge className="absolute top-4 right-4 bg-primary/80 backdrop-blur-sm">25 min</Badge>
-                   <div className="absolute inset-0 flex items-center justify-center">
-                      <Button variant="secondary" size="icon" className="rounded-full w-14 h-14 shadow-lg scale-90 group-hover:scale-100 transition-transform">
-                        <Play className="fill-current" />
-                      </Button>
-                   </div>
-                </div>
-                <CardHeader className="p-6">
-                  <div className="flex justify-between items-start mb-2">
-                    <Badge variant="outline" className="text-[10px] uppercase tracking-wider">Vinyasa</Badge>
+          <div className="space-y-12">
+            {isLoading ? (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-64 rounded-2xl bg-muted animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {videos?.map((video) => (
+                  <Card key={video.id} className="overflow-hidden group border-none shadow-sm hover:shadow-xl transition-all rounded-2xl">
+                    <div className="relative aspect-video bg-muted overflow-hidden">
+                       <Image 
+                         src={video.thumbnailUrl || `https://picsum.photos/seed/${video.id}/800/450`} 
+                         alt={video.title} 
+                         fill 
+                         className="object-cover group-hover:scale-110 transition-transform duration-500" 
+                       />
+                       <Badge className="absolute top-4 right-4 bg-primary/80 backdrop-blur-sm">{video.durationMinutes} min</Badge>
+                       <div className="absolute inset-0 flex items-center justify-center">
+                          <Button variant="secondary" size="icon" className="rounded-full w-14 h-14 shadow-lg scale-90 group-hover:scale-100 transition-transform">
+                            <Play className="fill-current" />
+                          </Button>
+                       </div>
+                    </div>
+                    <CardHeader className="p-6">
+                      <div className="flex flex-wrap gap-1 mb-2">
+                        {video.tags?.slice(0, 3).map((tag: string) => (
+                          <Badge key={tag} variant="outline" className="text-[10px] uppercase tracking-wider">{tag}</Badge>
+                        ))}
+                      </div>
+                      <CardTitle className="text-xl">{video.title}</CardTitle>
+                      <CardDescription className="line-clamp-2">
+                        {video.description}
+                      </CardDescription>
+                    </CardHeader>
+                  </Card>
+                ))}
+                {(!videos || videos.length === 0) && (
+                  <div className="col-span-full text-center py-24 text-muted-foreground">
+                    <p className="text-xl font-bold">The library is currently being updated.</p>
+                    <p>Check back soon for new sessions from Disha!</p>
                   </div>
-                  <CardTitle className="text-xl">Morning Zen Flow {i}</CardTitle>
-                  <CardDescription className="line-clamp-2">
-                    A short session to wake up your muscles and start your day with clarity.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            ))}
+                )}
+              </div>
+            )}
           </div>
         )}
       </main>

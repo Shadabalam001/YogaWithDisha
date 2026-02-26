@@ -7,20 +7,30 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Sparkles, Upload, ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Upload, ArrowLeft, Loader2, CheckCircle2, Video } from 'lucide-react';
 import Link from 'next/link';
 import { generateVideoContent } from '@/ai/flows/admin-video-content-generator';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useUser } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 
 export default function AdminUploadPage() {
   const [form, setForm] = useState({
     originalTitle: '',
     videoTranscript: '',
-    yogaStyle: 'Vinyasa'
+    yogaStyle: 'Vinyasa',
+    videoUrl: 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4',
+    durationMinutes: 20
   });
   const [generated, setGenerated] = useState<any>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  
   const { toast } = useToast();
+  const db = useFirestore();
+  const { user } = useUser();
+  const router = useRouter();
 
   const handleGenerate = async () => {
     if (!form.originalTitle) {
@@ -29,7 +39,11 @@ export default function AdminUploadPage() {
     }
     setIsGenerating(true);
     try {
-      const result = await generateVideoContent(form);
+      const result = await generateVideoContent({
+        originalTitle: form.originalTitle,
+        videoTranscript: form.videoTranscript,
+        yogaStyle: form.yogaStyle
+      });
       setGenerated(result);
       toast({ title: "Content Generated", description: "AI has optimized your video metadata." });
     } catch (err) {
@@ -39,9 +53,30 @@ export default function AdminUploadPage() {
     }
   };
 
-  const handleSave = () => {
-    toast({ title: "Video Saved", description: "Your session has been added to the library." });
-    // In a real app, redirect or clear form
+  const handleSave = async () => {
+    if (!generated || !user) return;
+    
+    setIsSaving(true);
+    try {
+      await addDoc(collection(db, 'videoSessions'), {
+        title: generated.generatedTitle,
+        description: generated.description,
+        tags: generated.tags,
+        videoUrl: form.videoUrl,
+        thumbnailUrl: `https://picsum.photos/seed/${Math.random()}/800/450`,
+        durationMinutes: Number(form.durationMinutes),
+        uploadDate: new Date().toISOString(),
+        trainerId: user.uid,
+        createdAt: serverTimestamp()
+      });
+      
+      toast({ title: "Success", description: "Video session published successfully!" });
+      router.push('/admin');
+    } catch (err) {
+      toast({ title: "Upload Failed", description: "Could not save video session to database.", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -57,12 +92,12 @@ export default function AdminUploadPage() {
             {/* Upload Form */}
             <Card className="border-none shadow-lg rounded-3xl overflow-hidden">
               <CardHeader className="bg-white border-b">
-                <CardTitle className="text-xl">New Session Details</CardTitle>
-                <CardDescription>Enter rough details to let AI assist you.</CardDescription>
+                <CardTitle className="text-xl">Session Details</CardTitle>
+                <CardDescription>Enter details to publish your new session.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 space-y-6">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Original Title</Label>
+                  <Label htmlFor="title">Rough Title</Label>
                   <Input 
                     id="title" 
                     placeholder="e.g., Morning flow 1" 
@@ -71,29 +106,51 @@ export default function AdminUploadPage() {
                     onChange={(e) => setForm({...form, originalTitle: e.target.value})}
                   />
                 </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="style">Yoga Style</Label>
+                    <Input 
+                      id="style" 
+                      placeholder="e.g., Vinyasa" 
+                      className="rounded-xl"
+                      value={form.yogaStyle}
+                      onChange={(e) => setForm({...form, yogaStyle: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="duration">Duration (mins)</Label>
+                    <Input 
+                      id="duration" 
+                      type="number"
+                      className="rounded-xl"
+                      value={form.durationMinutes}
+                      onChange={(e) => setForm({...form, durationMinutes: Number(e.target.value)})}
+                    />
+                  </div>
+                </div>
                 <div className="space-y-2">
-                  <Label htmlFor="style">Yoga Style</Label>
+                  <Label htmlFor="videoUrl">Video URL</Label>
                   <Input 
-                    id="style" 
-                    placeholder="e.g., Vinyasa, Hatha" 
+                    id="videoUrl" 
+                    placeholder="https://your-video-host.com/clip.mp4" 
                     className="rounded-xl"
-                    value={form.yogaStyle}
-                    onChange={(e) => setForm({...form, yogaStyle: e.target.value})}
+                    value={form.videoUrl}
+                    onChange={(e) => setForm({...form, videoUrl: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="transcript">Video Transcript / Notes (Optional)</Label>
+                  <Label htmlFor="transcript">Session Notes / Transcript</Label>
                   <Textarea 
                     id="transcript" 
-                    placeholder="Describe what happens in the video..." 
-                    className="min-h-[150px] rounded-xl"
+                    placeholder="Describe what happens in the video for AI optimization..." 
+                    className="min-h-[120px] rounded-xl"
                     value={form.videoTranscript}
                     onChange={(e) => setForm({...form, videoTranscript: e.target.value})}
                   />
                 </div>
                 <Button 
                   onClick={handleGenerate}
-                  disabled={isGenerating}
+                  disabled={isGenerating || isSaving}
                   className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 shadow-md"
                 >
                   {isGenerating ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : <Sparkles className="w-5 h-5 mr-2" />}
@@ -143,8 +200,13 @@ export default function AdminUploadPage() {
                   )}
                 </CardContent>
                 <CardFooter className="p-8 bg-white border-t">
-                  <Button onClick={handleSave} disabled={!generated} className="w-full h-12 rounded-xl bg-black text-white hover:bg-black/80">
-                    <Upload className="w-4 h-4 mr-2" /> Publish Session
+                  <Button 
+                    onClick={handleSave} 
+                    disabled={!generated || isSaving} 
+                    className="w-full h-12 rounded-xl bg-black text-white hover:bg-black/80"
+                  >
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Upload className="w-4 h-4 mr-2" />}
+                    Publish Session
                   </Button>
                 </CardFooter>
               </Card>
