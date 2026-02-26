@@ -22,7 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('dishagiri2006@gmail.com');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState('+91');
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUpMode, setIsSignUpMode] = useState(false);
@@ -67,10 +67,16 @@ export default function AdminLoginPage() {
     setIsLoading(true);
     setErrorHint(null);
 
-    if (!phone.startsWith('+')) {
+    // Ensure phone starts with +
+    let finalPhone = phone.trim();
+    if (!finalPhone.startsWith('+')) {
+      finalPhone = '+' + finalPhone;
+    }
+
+    if (finalPhone.length < 10) {
       toast({
-        title: "Invalid Format",
-        description: "Please include the country code (e.g., +1234567890).",
+        title: "Invalid Phone",
+        description: "Please enter a valid phone number with country code.",
         variant: "destructive"
       });
       setIsLoading(false);
@@ -80,24 +86,25 @@ export default function AdminLoginPage() {
     try {
       setupRecaptcha();
       const verifier = (window as any).recaptchaVerifier;
-      const result = await signInWithPhoneNumber(auth, phone, verifier);
+      const result = await signInWithPhoneNumber(auth, finalPhone, verifier);
       setConfirmationResult(result);
       toast({
         title: "OTP Sent",
-        description: "Please check your phone for the verification code.",
+        description: `Verification code sent to ${finalPhone}`,
       });
     } catch (err: any) {
       console.error("Phone Auth Error:", err.code, err.message);
-      let description = err.message || "Please check the phone number format.";
+      let description = "Please check the phone number format.";
       
       if (err.code === 'auth/operation-not-allowed') {
-        description = "Phone Authentication is not enabled in your project. Please enable it in the Firebase Console (Build > Authentication > Sign-in method).";
+        description = "Phone Authentication is not enabled. Please enable it in the Firebase Console (Build > Authentication > Sign-in method).";
       } else if (err.code === 'auth/invalid-phone-number') {
-        description = "The phone number provided is invalid. Use international format (e.g., +1...).";
+        description = "The phone number provided is invalid. Use international format (e.g., +91...).";
       } else if (err.code === 'auth/too-many-requests') {
         description = "Too many attempts. Please try again later.";
       }
       
+      setErrorHint(description);
       toast({
         title: "Failed to send OTP",
         description: description,
@@ -194,7 +201,7 @@ export default function AdminLoginPage() {
             </CardTitle>
             <CardDescription>
               {isPhoneMode 
-                ? (confirmationResult ? "Enter the 6-digit code sent to your phone" : "Enter your phone number with country code")
+                ? (confirmationResult ? "Enter the 6-digit code sent to your phone" : "Enter your phone number starting with +91")
                 : (isSignUpMode ? "Register your administrative credentials" : "Enter your email and security key")}
             </CardDescription>
           </CardHeader>
@@ -236,9 +243,9 @@ export default function AdminLoginPage() {
                     <Label htmlFor="phone">Phone Number</Label>
                     <div className="relative">
                       <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="phone" type="tel" placeholder="+1234567890" className="pl-10 rounded-xl h-12" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+                      <Input id="phone" type="tel" placeholder="+91..." className="pl-10 rounded-xl h-12" value={phone} onChange={(e) => setPhone(e.target.value)} required />
                     </div>
-                    <p className="text-[10px] text-muted-foreground px-1">Include international prefix, e.g. +91 for India.</p>
+                    <p className="text-[10px] text-muted-foreground px-1">Must include international prefix, e.g. +91.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
