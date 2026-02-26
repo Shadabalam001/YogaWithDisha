@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-yoga",
+      "description": "Disha performing a peaceful morning yoga pose.",
+      "imageUrl": "https://images.unsplash.com/photo-1758274531664-6f340855f3a9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZWFjZWZ1bCUyMHlvZ2F8ZW58MHx8fHwxNzcyMDczMTE2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "peaceful yoga"
+    },
+    {
+      "id": "profile-disha",
+      "description": "Professional profile photo of Disha the yoga trainer.",
+      "imageUrl": "https://images.unsplash.com/photo-1594007737116-eaa007f81060?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxmZW1hbGUlMjBpbnN0cnVjdG9yfGVufDB8fHx8MTc3MjA3MzExNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "female instructor"
+    },
+    {
+      "id": "video-thumbnail-1",
+      "description": "Vinyasa flow video thumbnail.",
+      "imageUrl": "https://images.unsplash.com/photo-1758599879906-91085de59ccd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx2aW55YXNhJTIweW9nYXxlbnwwfHx8fDE3NzIwNzMxMTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "vinyasa yoga"
+    },
+    {
+      "id": "video-thumbnail-2",
+      "description": "Restorative yoga thumbnail.",
+      "imageUrl": "https://images.unsplash.com/photo-1722440044064-cab76d74cd7e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bWVkaXRhdGlvbiUyMHplbnxlbnwwfHx8fDE3NzIwNzMxMTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "meditation zen"
+    },
+    {
+      "id": "video-thumbnail-3",
+      "description": "Power yoga thumbnail.",
+      "imageUrl": "https://images.unsplash.com/photo-1646398033474-caf4103b3ec8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxpbnRlbnNlJTIwZml0bmVzc3xlbnwwfHx8fDE3NzIwNzMxMTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "intense fitness"
+    }
+  ]
 }
